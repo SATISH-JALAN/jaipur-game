@@ -1,0 +1,32 @@
+"""Who the twelve people are, as weights on MakeHuman's CC0 face shapes. old: 0 young .. 1 old. mix: caucasian, asian, african."""
+S=lambda n,w:[(n.replace('#','l'),w),(n.replace('#','r'),w)]
+PEOPLE=dict(
+ kishan=dict(sex='male',old=.62,mix=(.55,.12,.33),skin='#8f5836',fat=.35,tache=('#77706a',1.25),brow='#4a423d',hair='#5f5852',stubble=.35,smile=.35,
+  t=[('nose/nose-scale-horiz-incr',.45),('nose/nose-hump-incr',.35),('head/head-round',.35),*S('cheek/#-cheek-volume-incr',.4),('mouth/mouth-laugh-lines-in',.5),*S('eyes/#-eye-bag-incr',.6)]),
+ rukhsana=dict(sex='female',old=.55,mix=(.68,.12,.2),skin='#a87048',fat=.4,hair='#2e2624',brow='#2a211d',smile=.3,kohl=.8,
+  t=[('nose/nose-hump-incr',.3),('nose/nose-point-down',.3),('head/head-oval',.4),*S('cheek/#-cheek-bones-incr',.5)]),
+ meher=dict(sex='female',child=.8,old=0,mix=(.55,.2,.25),skin='#a26a45',hair='#17100d',brow='#1c1411',smile=.5,
+  t=[('head/head-round',.3)]),
+ yusuf=dict(sex='male',old=.7,mix=(.72,.08,.2),skin='#9a6442',beard=('#98928a',1.0),tache=('#8a837b',.9),brow='#5d554f',hair='#77706a',fat=-.45,smile=0,
+  t=[('nose/nose-hump-incr',.7),('nose/nose-scale-vert-incr',.4),('nose/nose-point-down',.35),('head/head-rectangular',.5),*S('cheek/#-cheek-volume-decr',.6),*S('eyes/#-eye-bag-incr',.7),*S('eyes/#-eye-push1-in',.3)]),
+ imran=dict(sex='male',old=.08,mix=(.6,.15,.25),skin='#85502f',tache=('#17110e',.55),hair='#120d0b',brow='#15100d',stubble=.55,fat=-.2,smile=.4,
+  t=[('chin/chin-jaw-drop-decr',.3),('nose/nose-scale-horiz-incr',.15),('head/head-triangular',.3)]),
+ devi=dict(sex='male',old=.55,mix=(.6,.05,.35),skin='#7a482d',tache=('#97918a',1.7),brow='#6d655f',hair='#8b847d',stubble=.2,fat=.1,smile=0,side=1,
+  t=[('chin/chin-width-incr',.5),('chin/chin-prominent-incr',.4),('head/head-square',.5),('nose/nose-hump-incr',.45),('nose/nose-scale-horiz-incr',.3),('forehead/forehead-nubian-incr',.2)]),
+ aarti=dict(sex='female',old=.1,mix=(.68,.14,.18),skin='#b98358',hair='#17100e',brow='#1c1411',smile=.3,kohl=.5,
+  t=[('head/head-oval',.5),('nose/nose-scale-vert-decr',.2),('mouth/mouth-upperlip-volume-incr',.3)]),
+ nalini=dict(sex='female',old=.85,mix=(.62,.1,.28),skin='#925b39',hair='#9b958f',brow='#5a504a',smile=.35,kohl=.25,fat=.1,
+  t=[*S('eyes/#-eye-bag-incr',.6),('nose/nose-scale-horiz-incr',.3),('mouth/mouth-laugh-lines-in',.6)]),
+ gopal=dict(sex='male',old=.4,mix=(.65,.2,.15),skin='#b07a50',tache=('#17110e',1.0),hair='#17110e',brow='#17110e',stubble=.3,fat=1.0,smile=.4,
+  t=[('head/head-round',.8),('neck/neck-double-incr',.9),*S('cheek/#-cheek-volume-incr',.8),('head/head-fat-incr',.6),('nose/nose-scale-horiz-incr',.4)]),
+ savitri=dict(sex='female',old=.72,mix=(.5,.1,.4),skin='#74442b',hair='#3a302c',brow='#2a211d',smile=.55,kohl=.5,fat=-.2,
+  t=[*S('cheek/#-cheek-bones-incr',.6),('nose/nose-scale-horiz-incr',.6),*S('eyes/#-eye-bag-incr',.4)]),
+ harish=dict(sex='male',old=.25,mix=(.55,.15,.3),skin='#80502f',tache=('#17110e',1.0),hair='#14100e',brow='#14100e',stubble=.7,fat=.2,smile=.25,
+  t=[('nose/nose-scale-horiz-incr',.4),('head/head-square',.4),('chin/chin-width-incr',.3)]),
+ bhola=dict(sex='male',old=.48,mix=(.42,.08,.5),skin='#66402a',tache=('#1b1512',1.15),hair='#2a2320',brow='#1b1512',stubble=.6,fat=-.35,smile=.45,
+  t=[('nose/nose-scale-horiz-incr',.6),*S('cheek/#-cheek-bones-incr',.6),('mouth/mouth-lowerlip-volume-incr',.4)]),
+ # the two people you can play
+ arjun=dict(sex='male',old=.14,mix=(.66,.14,.2),skin='#9a6340',tache=('#17110e',.7),hair='#14100e',brow='#14100e',stubble=.75,smile=.25,fat=-.1,
+  t=[('head/head-oval',.4),('chin/chin-prominent-incr',.3),('nose/nose-hump-incr',.2),('chin/chin-width-incr',.2)]),
+ diya=dict(sex='female',old=.12,mix=(.66,.16,.18),skin='#a87049',hair='#17100e',brow='#1c1411',smile=.35,kohl=.7,
+  t=[('head/head-oval',.5),*S('cheek/#-cheek-bones-incr',.4),('mouth/mouth-lowerlip-volume-incr',.2)]))

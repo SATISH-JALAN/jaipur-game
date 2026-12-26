@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jaipur, 14 January</title><link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Rozha+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script></head>
+<body><canvas id="view" aria-label="3D view of the Hawa Mahal and its bazaar"></canvas>
+<div id="load" role="status">Opening the bazaar</div>
+<header><h1 lang="hi">जयपुर</h1><p>Makar Sankranti, 14 January</p></header>
+<div id="tags"></div>
+<section id="card" hidden aria-labelledby="who"><button id="close" aria-label="Close story">Close</button><h2 id="who"></h2><p id="role"></p><p id="said" aria-live="polite"></p></section>
+<footer><nav aria-label="Viewpoints"><button data-view="street">Across the street</button><button data-view="facade">Under the windows</button><button data-view="bazaar">In the bazaar</button><button data-view="rooftops">Over the roofs</button></nav>
+<div class="day"><div class="now"><span id="clock"></span><span id="phase"></span></div><input id="time" type="range" min="5.5" max="24" step="0.02" aria-label="Time of day"><button id="play"></button></div></footer>
+<script type="module" src="src/main.js"></script></body></html>

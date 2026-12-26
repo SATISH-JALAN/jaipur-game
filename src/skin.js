@@ -16,7 +16,7 @@ export async function loadPeople(ids){
 /** Red light bleeds past the shadow edge on skin, and fine down catches light at the rim. */
 const soften=(s,edge)=>s.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularF90=.3;').replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;',`float rawNL=dot(geometryNormal,directLight.direction);vec3 wrapNL=${edge};vec3 irradiance=saturate((vec3(rawNL)+wrapNL)/(1.+wrapNL))*directLight.color;`).replace('reflectedLight.directSpecular += irradiance *','reflectedLight.directSpecular += saturate(rawNL) * directLight.color *'));
 const BLINK='attribute vec3 lid;uniform float uBlink;\n';
-function skinMat(o,blink){
+export function skinMat(o,blink){
  const m=new THREE.MeshStandardMaterial({roughness:1,...o,normalScale:new THREE.Vector2(.85,.85)});
  m.onBeforeCompile=s=>{if(blink){s.uniforms.uBlink=blink;s.vertexShader=BLINK+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=lid*uBlink/8000.;')}
   s.fragmentShader=soften(s.fragmentShader,'vec3(.24,.11,.07)')

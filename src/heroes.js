@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {tint,at,merge,mesh,ell,cyl,box,lerp,painted} from './util.js';
 import {drape,tube,cloth,plainCloth,pagri,shade} from './cloth.js';
+import {isReal,realPerson} from './bodies.js';
 import {buildHead,buildHand,hairMat,measure,chestMat} from './skin.js';
 const cap=(r,l,c,x,y,z,rx=0,rz=0)=>tint(at(new THREE.CapsuleGeometry(r,l,5,10),0,0,0,rx,0,rz).translate(x,y,z),c),ring=(R,r,c,x,y,z,rx=0,ry=0,n=36,arc=6.2832)=>tint(at(new THREE.TorusGeometry(R,r,7,n,arc),x,y,z,rx,ry),c);
 const GOLD='#e0a63a',metal=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.35}),turbanMat=plainCloth(),plainMat=(m=>{m.side=THREE.DoubleSide;return m})(plainCloth()),shoeMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6});
@@ -9,8 +10,38 @@ const bar=(p,q,r,c)=>tint(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.
 const jutti=c=>{const g=[drape([[.004,.036,.098,.03],[.012,.044,.108,.032],[.03,.043,.103,.03],[.052,.036,.07,.006],[.066,.033,.052,-.018]],{seg:28,rings:12,crease:0,ao:0}),drape([[.0,.041,.106,.032],[.008,.042,.108,.032]],{seg:28,rings:1,crease:0,ao:0})].map((q,i)=>tint(q,i?'#2a1a10':c));for(let i=0;i<9;i++){const a=(i/8-.5)*1.5;g.push(ell(.004,.003,.004,GOLD,Math.sin(a)*.03,.047-.006*Math.cos(a*2),.045+Math.cos(a)*.052,6,5))}g.push(cap(.008,.024,c,0,.032,.142,.75),cap(.005,.012,c,0,.05,.152,-.3));return merge(g)};
 /** Earring, a jhumka: stud, dome and a fringe of beads. */
 const jhumka=(x,y,z)=>{const p=[ell(.0062,.0062,.004,'#c21f4a',x,y,z+.003,10,8),ring(.0066,.0014,GOLD,x,y,z+.003),tint(at(new THREE.SphereGeometry(.0115,16,8,0,6.2832,0,1.57),x,y-.027,z),GOLD),ring(.0115,.0016,'#f3d27a',x,y-.027,z,1.5708),cyl(.0012,.0012,.012,GOLD,x,y-.012,z,6)];for(let i=0;i<10;i++){const a=i*.628;p.push(ell(.0019,.0026,.0019,i%2?'#f6efe2':GOLD,x+Math.cos(a)*.0105,y-.0315,z+Math.sin(a)*.0105,6,5))}return p};
+/** Every pose, worked out as turns of the joints J. Used by the sculpted people here and by the Blender people in bodies.js. */
+export function acts(G,J,o,w,body){const ease={},R=(n,x=0,y=0,z=0)=>{ease[n]=[x,y,z]};
+ G.pose=(act,t,dt,walk=0)=>{for(const n in J)R(n);let drop=0,s=Math.sin(t*1.6+o.seed),lean=0;R('armL',.05,0,.075);R('armR',.03,0,-.085);R('foreL',-.26);R('foreR',-.2);if(!w&&!o.prop){const k=Math.sin(t*.21+o.seed);R('legL',.02-.05*Math.max(0,k),.1,.03);R('legR',.02-.05*Math.max(0,-k),-.1,-.03);R('shinL',.1*Math.max(0,k));R('shinR',.1*Math.max(0,-k))}R('head',s*.03,Math.sin(t*.43+o.seed)*.28,0);
+  if(walk>0){// a stride from heel strike to heel strike (see crowd.js, which moves everyone else the same way)
+   const run=act==='run',p=walk*(run?2.5:4.1),TA=Math.PI*2,bell=(x,w)=>Math.exp(-x*x/w/w),leg=o=>{const f=(((p/TA-.25+o)%1)+1)%1;return run?[-(.24+.72*Math.cos(f*TA)),.22+.42*bell(f-.12,.09)+1.45*bell(f-.66,.13),.55*bell(f-.42,.09)-.2*bell(f-.95,.08)]:[-(.09+.42*Math.cos(f*TA)),.05+.24*bell(f-.13,.075)+1.0*bell(f-.73,.115),.5*bell(f-.6,.085)-.26*(bell(f-1,.09)+bell(f,.06))]},A=leg(0),C=leg(.5),q=Math.sin(p),c=Math.cos(p),sw=run?.85:.4;
+   if(!w){R('legL',A[0],0,.015);R('legR',C[0],0,-.015);R('shinL',A[1]);R('shinR',C[1]);R('footL',A[2]);R('footR',C[2])}
+   R('armL',q*sw+(run?.15:.04),0,run?.16:.07);R('armR',-q*sw+(run?.15:.04),0,run?-.16:-.07);R('foreL',run?-1.5+.25*q:-.32-.2*Math.max(0,-q));R('foreR',run?-1.5-.25*q:-.32-.2*Math.max(0,q));R('skirt',Math.sin(p*2)*.03,-q*.09,q*.045);if(w){ease.footL=[A[2]*.5,0,0,Math.cos(p-1.57)*.13];ease.footR=[C[2]*.5,0,0,-Math.cos(p-1.57)*.13]}
+   lean=run?.19:.045;G.twist=q*(run?.2:.11);G.sway=-c*(run?.012:.02);G.bob=Math.cos(p*2)*(run?.034:.014)-(run?.02:.006);R('head',run?-.1:-.02,-G.twist*.8,0)}
+  else if(act==='folded'){R('armL',-.62,-.15,-.12);R('armR',-.66,.15,.12);R('foreL',-1.45,0,-1.05);R('foreR',-1.5,0,1.05);R('legL',-.1,.18,.07);R('shinL',.12);R('legR',.03,-.06,-.02);R('head',.02,Math.sin(t*.4)*.16,.03);G.sway=-.018}
+  else if(act==='hip'){R('armR',.32,0,-.62);R('foreR',-1.35,0,.75);R('armL',.04,0,.09);R('foreL',-.3);R('head',-.02,Math.sin(t*.37)*.2,-.05);G.sway=.022}
+  else if(act==='jump'){R('legL',-.75);R('shinL',1.1);R('legR',.15);R('shinR',.55);R('armL',-.7,0,.5);R('armR',-.4,0,-.5);R('foreL',-.7);R('foreR',-.7);lean=.12}
+  else if(act==='swim'){const r=t*2.6;lean=1.25;R('armL',-1.6+Math.sin(r)*.9,0,.5);R('armR',-1.6+Math.sin(r)*.9,0,-.5);R('foreL',-.4);R('foreR',-.4);R('legL',Math.sin(t*6)*.3+.9);R('legR',-Math.sin(t*6)*.3+.9);R('head',-1,0,0)}
+  else if(act==='punch'){R('armR',-1.55,0,.12);R('foreR',-.08);R('armL',-.7,0,.05);R('foreL',-1.7);lean=.16}
+  else if(act==='down'){R('armL',-.3,0,.9);R('armR',-.3,0,-.9);R('head',-.2,.4,0);R('legL',-.3);R('shinL',.5)}
+  else if(act==='drive'){drop=w?.44:.47;R('legL',-1.42,.1);R('legR',-1.42,-.1);R('shinL',1.25);R('shinR',1.25);const u=(o.turn||0)*.35;R('armL',-1.02-u,0,-.02);R('armR',-1.02+u,0,.02);R('foreL',-.42);R('foreR',-.42);R('head',-.02,(o.turn||0)*.35,0)}
+  else if(act==='pour'){const c=(t*.22)%1,u=c<.6?1:0;R('armR',u?-1.5-.1*s:-.7,0,-.3);R('foreR',u?-.35:-.7);R('armL',-.62,0,.1);R('foreL',-.95);R('head',.28,u?.12:-.25,0)}
+  else if(act==='work'){R('armL',-.62+.12*Math.sin(t*3.1),0,-.12);R('armR',-.62+.14*Math.sin(t*3.1+2),0,.12);R('foreL',-1.1+.16*Math.sin(t*4.2));R('foreR',-1.1+.18*Math.sin(t*3.7));R('head',.42,.12*s,0);lean=.12}
+  else if(act==='fly'){const j=Math.sin(t*3.2);R('armR',-2.35+.22*j,0,-.1);R('foreR',-.45-.3*j);R('armL',-.55,0,.1);R('foreL',-1.05);R('head',-.42,.14*s,0);lean=-.05}
+  else if(act==='look'){R('head',-.36,.22*Math.sin(t*.5),0);R('armR',-.3,0,-.1);R('foreR',-1.5,0,.5)}
+  else if(act==='read'){R('armL',-.7,0,-.05);R('foreL',-1.15);R('armR',-.68,0,.08);R('foreR',-1.2+.1*s);R('head',.4,.12*Math.sin(t*.6),0)}
+  else if(act==='guard'){R('armR',-.55,0,-.3);R('foreR',-.72);R('armL',0,0,.07);R('foreL',-.05);R('head',0,.4*Math.sin(t*.27),0)}
+  else if(act==='point'){R('armR',-1.75+.1*s,.1,-.3);R('foreR',-.12);R('armL',-.2,0,.12);R('foreL',-.8);R('head',-.24,.24*Math.sin(t*.4),0)}
+  else if(act==='talk'){R('armR',-.5+.16*Math.sin(t*1.9),0,-.2);R('foreR',-1.15+.28*Math.sin(t*2.3));R('armL',-.2,0,.12);R('foreL',-.5);R('head',.04*Math.sin(t*2.1),.12*s,0)}
+  else if(act==='sit'){drop=w?.44:.47;if(!w){R('legL',-1.52,.12);R('legR',-1.52,-.12);R('shinL',1.5);R('shinR',1.5)}R('armL',-.5,0,.02);R('armR',-.5,0,-.02);R('foreL',-.8);R('foreR',-.8);R('head',.06,.3*Math.sin(t*.3),0)}
+  else if(act==='row'){drop=.47;const r=Math.sin(t*1.3);R('legL',-1.4);R('legR',-1.4);R('shinL',1.1);R('shinR',1.1);R('armL',-1.1+.35*r,0,.05);R('armR',-1.1+.35*r,0,-.05);R('foreL',-.6-.5*r);R('foreR',-.6-.5*r);lean=.16*-r}
+  else if(act==='hold'){R('armL',-.72,0,-.18);R('armR',-.72,0,.18);R('foreL',-.75);R('foreR',-.75);R('head',.12,.05*s,0)}
+  if(act==='floor'){drop=.5;R('armL',-.6+.12*Math.sin(t*3),0,-.1);R('armR',-.6+.12*Math.sin(t*2.6),0,.1);R('foreL',-1);R('foreR',-1);R('head',.42,.1*s,0)}
+  const lv=(n,z=0)=>R('hold'+n,-(ease['arm'+n][0]+ease['fore'+n][0])-lean,0,z);if(o.prop==='staff'&&!walk)lv('R',act==='guard'?.3:.13);if(o.prop==='kettle'){lv('R');if(act==='pour'&&(t*.22)%1<.6)ease.holdR[0]+=.45}if(['basket','book'].includes(o.prop))lv('L');
+  if(!walk){G.twist=G.bob=0;if(act!=='folded'&&act!=='hip')G.sway=0}ease.torso=[lean,G.twist||0,(G.sway||0)*-1.4];const f=1-Math.exp(-dt*(walk?18:7));for(const n in J){const e=ease[n],r=J[n].rotation;if(G._first){r.set(e[0],e[1],e[2])}else{r.x=lerp(r.x,e[0],f);r.y=lerp(r.y,e[1],f);r.z=lerp(r.z,e[2],f)}if(w&&n.startsWith('foot')){J[n].position.z=.18+(e[3]||0)}}
+  if(w){const q=drop?.5:1;J.skirt.scale.set(drop?1.35:1,lerp(J.skirt.scale.y,q,f),drop?1.45:1)}J.torso.position.y=.95+(walk?0:s*.0025);body.position.x=lerp(body.position.x,G.sway||0,f);G.bobY=lerp(G.bobY||0,G.bob||0,f);G.low=lerp(G.low||0,-drop+(w&&drop?.02:0),G._first?1:f);body.position.y=G.low+G.bobY;if(w)J.skirt.position.y=drop?.965:.98;if(w)for(const n of['footL','footR'])J[n].visible=!drop;G._first=false};}
 /** Build one person. Returns a group with .pose(act, t, dt, speed). `o.id` picks the sculpted face. */
-export function person(o){const G=new THREE.Group(),body=new THREE.Group();G.add(body);const add=(g,m,p=body)=>{const q=mesh(g,m,{cast:m!==metal});p.add(q);return q},T=cloth(o.top,{rep:[1.7,o.woman?.9:1.4]}),B=cloth(o.bottom),V=o.veil&&cloth(o.veil,{wrap:9}),w=!!o.woman,k=o.stout||1,F=measure(o.id),sex=w?'female':'male',SEED=o.seed||1,CH=.505,PV=[0,.05,.03];
+export function person(o){if(isReal(o))return realPerson(o);const G=new THREE.Group(),body=new THREE.Group();G.add(body);const add=(g,m,p=body)=>{const q=mesh(g,m,{cast:m!==metal});p.add(q);return q},T=cloth(o.top,{rep:[1.7,o.woman?.9:1.4]}),B=cloth(o.bottom),V=o.veil&&cloth(o.veil,{wrap:9}),w=!!o.woman,k=o.stout||1,F=measure(o.id),sex=w?'female':'male',SEED=o.seed||1,CH=.505,PV=[0,.05,.03];
  const J={};const joint=(n,x,y,z,p=body)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return J[n]=g},skinned=[],skin=(g,m,p,bones)=>{const q=new THREE.SkinnedMesh(g,m);q.castShadow=q.receiveShadow=true;p.add(q);skinned.push([q,bones]);return q};
  const up=joint('torso',0,.95,0);
  // ---- clothes
@@ -72,35 +103,8 @@ export function person(o){const G=new THREE.Group(),body=new THREE.Group();G.add
  if(o.prop==='basket'){const g=[];for(let i=0;i<7;i++)g.push(ring(.125+i*.0085,.0095,i%2?'#a87a42':'#c1935a',0,-.09+i*.0155,0,1.5708,0,40));for(let i=0;i<26;i++)g.push(cap(.0042,.09,'#8d6232',Math.cos(i*.2417)*.158,-.045,Math.sin(i*.2417)*.158,0,0));g.push(cyl(.13,.12,.012,'#a87a42',0,-.09,0,24));for(let i=0;i<78;i++){const a=i*2.4,r=.15*Math.sqrt(i/78),c=['#f0981c','#f5b52a','#d8342a','#f2e6d2','#e87a1c'][i%5],y=.02+.03*(1-r/.15)+.008*(i%3);g.push(ell(.017,.0125,.017,c,Math.cos(a)*r,y,Math.sin(a)*r,9,6),ell(.0105,.009,.0105,shade(c,.86),Math.cos(a)*r,y+.0075,Math.sin(a)*r,7,5))}P(g.map(q=>q.translate(.0-.1,.085,.12)),L_)}
  // bind the skinned cloth and skin while every joint is still at rest
  G.updateMatrixWorld(true);const sk=new Map();for(const[q,b]of skinned){const id=b.map(x=>x.uuid).join();if(!sk.has(id))sk.set(id,new THREE.Skeleton(b));q.bind(sk.get(id),q.matrixWorld)}
- const ease={};G.scale.setScalar(o.h||1);const R=(n,x=0,y=0,z=0)=>{ease[n]=[x,y,z]};let nextBlink=1+SEED%3,gaze=[0,0],nextGaze=0;const V3=new THREE.Vector3();G.detail=[H.hairs,H.lash];G.lookAtPoint=null;const TQ=new THREE.Quaternion();
- G.pose=(act,t,dt,walk=0)=>{for(const n in J)R(n);let drop=0,s=Math.sin(t*1.6+o.seed),lean=0;R('armL',.05,0,.075);R('armR',.03,0,-.085);R('foreL',-.26);R('foreR',-.2);if(!w&&!o.prop){const k=Math.sin(t*.21+o.seed);R('legL',.02-.05*Math.max(0,k),.1,.03);R('legR',.02-.05*Math.max(0,-k),-.1,-.03);R('shinL',.1*Math.max(0,k));R('shinR',.1*Math.max(0,-k))}R('head',s*.03,Math.sin(t*.43+o.seed)*.28,0);
-  if(walk>0){// a stride from heel strike to heel strike (see crowd.js, which moves everyone else the same way)
-   const run=act==='run',p=walk*(run?2.5:4.1),TA=Math.PI*2,bell=(x,w)=>Math.exp(-x*x/w/w),leg=o=>{const f=(((p/TA-.25+o)%1)+1)%1;return run?[-(.24+.72*Math.cos(f*TA)),.22+.42*bell(f-.12,.09)+1.45*bell(f-.66,.13),.55*bell(f-.42,.09)-.2*bell(f-.95,.08)]:[-(.09+.42*Math.cos(f*TA)),.05+.24*bell(f-.13,.075)+1.0*bell(f-.73,.115),.5*bell(f-.6,.085)-.26*(bell(f-1,.09)+bell(f,.06))]},A=leg(0),C=leg(.5),q=Math.sin(p),c=Math.cos(p),sw=run?.85:.4;
-   if(!w){R('legL',A[0],0,.015);R('legR',C[0],0,-.015);R('shinL',A[1]);R('shinR',C[1]);R('footL',A[2]);R('footR',C[2])}
-   R('armL',q*sw+(run?.15:.04),0,run?.16:.07);R('armR',-q*sw+(run?.15:.04),0,run?-.16:-.07);R('foreL',run?-1.5+.25*q:-.32-.2*Math.max(0,-q));R('foreR',run?-1.5-.25*q:-.32-.2*Math.max(0,q));R('skirt',Math.sin(p*2)*.03,-q*.09,q*.045);if(w){ease.footL=[A[2]*.5,0,0,Math.cos(p-1.57)*.13];ease.footR=[C[2]*.5,0,0,-Math.cos(p-1.57)*.13]}
-   lean=run?.19:.045;G.twist=q*(run?.2:.11);G.sway=-c*(run?.012:.02);G.bob=Math.cos(p*2)*(run?.034:.014)-(run?.02:.006);R('head',run?-.1:-.02,-G.twist*.8,0)}
-  else if(act==='folded'){R('armL',-.62,-.15,-.12);R('armR',-.66,.15,.12);R('foreL',-1.45,0,-1.05);R('foreR',-1.5,0,1.05);R('legL',-.1,.18,.07);R('shinL',.12);R('legR',.03,-.06,-.02);R('head',.02,Math.sin(t*.4)*.16,.03);G.sway=-.018}
-  else if(act==='hip'){R('armR',.32,0,-.62);R('foreR',-1.35,0,.75);R('armL',.04,0,.09);R('foreL',-.3);R('head',-.02,Math.sin(t*.37)*.2,-.05);G.sway=.022}
-  else if(act==='jump'){R('legL',-.75);R('shinL',1.1);R('legR',.15);R('shinR',.55);R('armL',-.7,0,.5);R('armR',-.4,0,-.5);R('foreL',-.7);R('foreR',-.7);lean=.12}
-  else if(act==='swim'){const r=t*2.6;lean=1.25;R('armL',-1.6+Math.sin(r)*.9,0,.5);R('armR',-1.6+Math.sin(r)*.9,0,-.5);R('foreL',-.4);R('foreR',-.4);R('legL',Math.sin(t*6)*.3+.9);R('legR',-Math.sin(t*6)*.3+.9);R('head',-1,0,0)}
-  else if(act==='punch'){R('armR',-1.55,0,.12);R('foreR',-.08);R('armL',-.7,0,.05);R('foreL',-1.7);lean=.16}
-  else if(act==='down'){R('armL',-.3,0,.9);R('armR',-.3,0,-.9);R('head',-.2,.4,0);R('legL',-.3);R('shinL',.5)}
-  else if(act==='drive'){drop=w?.44:.47;R('legL',-1.42,.1);R('legR',-1.42,-.1);R('shinL',1.25);R('shinR',1.25);const u=(o.turn||0)*.35;R('armL',-1.02-u,0,-.02);R('armR',-1.02+u,0,.02);R('foreL',-.42);R('foreR',-.42);R('head',-.02,(o.turn||0)*.35,0)}
-  else if(act==='pour'){const c=(t*.22)%1,u=c<.6?1:0;R('armR',u?-1.5-.1*s:-.7,0,-.3);R('foreR',u?-.35:-.7);R('armL',-.62,0,.1);R('foreL',-.95);R('head',.28,u?.12:-.25,0)}
-  else if(act==='work'){R('armL',-.62+.12*Math.sin(t*3.1),0,-.12);R('armR',-.62+.14*Math.sin(t*3.1+2),0,.12);R('foreL',-1.1+.16*Math.sin(t*4.2));R('foreR',-1.1+.18*Math.sin(t*3.7));R('head',.42,.12*s,0);lean=.12}
-  else if(act==='fly'){const j=Math.sin(t*3.2);R('armR',-2.35+.22*j,0,-.1);R('foreR',-.45-.3*j);R('armL',-.55,0,.1);R('foreL',-1.05);R('head',-.42,.14*s,0);lean=-.05}
-  else if(act==='look'){R('head',-.36,.22*Math.sin(t*.5),0);R('armR',-.3,0,-.1);R('foreR',-1.5,0,.5)}
-  else if(act==='read'){R('armL',-.7,0,-.05);R('foreL',-1.15);R('armR',-.68,0,.08);R('foreR',-1.2+.1*s);R('head',.4,.12*Math.sin(t*.6),0)}
-  else if(act==='guard'){R('armR',-.55,0,-.3);R('foreR',-.72);R('armL',0,0,.07);R('foreL',-.05);R('head',0,.4*Math.sin(t*.27),0)}
-  else if(act==='point'){R('armR',-1.75+.1*s,.1,-.3);R('foreR',-.12);R('armL',-.2,0,.12);R('foreL',-.8);R('head',-.24,.24*Math.sin(t*.4),0)}
-  else if(act==='talk'){R('armR',-.5+.16*Math.sin(t*1.9),0,-.2);R('foreR',-1.15+.28*Math.sin(t*2.3));R('armL',-.2,0,.12);R('foreL',-.5);R('head',.04*Math.sin(t*2.1),.12*s,0)}
-  else if(act==='sit'){drop=w?.44:.47;if(!w){R('legL',-1.52,.12);R('legR',-1.52,-.12);R('shinL',1.5);R('shinR',1.5)}R('armL',-.5,0,.02);R('armR',-.5,0,-.02);R('foreL',-.8);R('foreR',-.8);R('head',.06,.3*Math.sin(t*.3),0)}
-  else if(act==='row'){drop=.47;const r=Math.sin(t*1.3);R('legL',-1.4);R('legR',-1.4);R('shinL',1.1);R('shinR',1.1);R('armL',-1.1+.35*r,0,.05);R('armR',-1.1+.35*r,0,-.05);R('foreL',-.6-.5*r);R('foreR',-.6-.5*r);lean=.16*-r}
-  else if(act==='hold'){R('armL',-.72,0,-.18);R('armR',-.72,0,.18);R('foreL',-.75);R('foreR',-.75);R('head',.12,.05*s,0)}
-  if(act==='floor'){drop=.5;R('armL',-.6+.12*Math.sin(t*3),0,-.1);R('armR',-.6+.12*Math.sin(t*2.6),0,.1);R('foreL',-1);R('foreR',-1);R('head',.42,.1*s,0)}
-  const lv=(n,z=0)=>R('hold'+n,-(ease['arm'+n][0]+ease['fore'+n][0])-lean,0,z);if(o.prop==='staff'&&!walk)lv('R',act==='guard'?.3:.13);if(o.prop==='kettle'){lv('R');if(act==='pour'&&(t*.22)%1<.6)ease.holdR[0]+=.45}if(['basket','book'].includes(o.prop))lv('L');
-  if(!walk){G.twist=G.bob=0;if(act!=='folded'&&act!=='hip')G.sway=0}ease.torso=[lean,G.twist||0,(G.sway||0)*-1.4];const f=1-Math.exp(-dt*(walk?18:7));for(const n in J){const e=ease[n],r=J[n].rotation;if(G._first){r.set(e[0],e[1],e[2])}else{r.x=lerp(r.x,e[0],f);r.y=lerp(r.y,e[1],f);r.z=lerp(r.z,e[2],f)}if(w&&n.startsWith('foot')){J[n].position.z=.18+(e[3]||0)}}
-  if(w){const q=drop?.5:1;J.skirt.scale.set(drop?1.35:1,lerp(J.skirt.scale.y,q,f),drop?1.45:1)}J.torso.position.y=.95+(walk?0:s*.0025);body.position.x=lerp(body.position.x,G.sway||0,f);G.bobY=lerp(G.bobY||0,G.bob||0,f);G.low=lerp(G.low||0,-drop+(w&&drop?.02:0),G._first?1:f);body.position.y=G.low+G.bobY;if(w)J.skirt.position.y=drop?.965:.98;if(w)for(const n of['footL','footR'])J[n].visible=!drop;G._first=false};
+ G.scale.setScalar(o.h||1);let nextBlink=1+SEED%3,gaze=[0,0],nextGaze=0;const V3=new THREE.Vector3();G.detail=[H.hairs,H.lash];G.lookAtPoint=null;const TQ=new THREE.Quaternion();
+ acts(G,J,o,w,body);
  G._first=true;
  /** Take the pose straight from a falling body: nine turns measured from the chest (see game/body.js). */
  G.limp=b=>{G.pose('easy',0,1);const q=(o,v)=>o.quaternion.set(v.x,v.y,v.z,v.w),rel=(o,a,v)=>q(o,a).invert().multiply(TQ.set(v.x,v.y,v.z,v.w));const r=b.rel;G.quaternion.set(b.q.x,b.q.y,b.q.z,b.q.w);G.position.set(b.pos.x,b.pos.y,b.pos.z);J.torso.rotation.set(0,0,0);q(J.head,r[0]);q(J.armL,r[1]);rel(J.foreL,r[1],r[2]);q(J.armR,r[3]);rel(J.foreR,r[3],r[4]);if(J.legL){q(J.legL,r[5]);rel(J.shinL,r[5],r[6]);q(J.legR,r[7]);rel(J.shinR,r[7],r[8])}else if(J.skirt)J.skirt.quaternion.set((r[5].x+r[7].x)/2,(r[5].y+r[7].y)/2,(r[5].z+r[7].z)/2,(r[5].w+r[7].w)/2).normalize();body.position.y=0;G._first=true};

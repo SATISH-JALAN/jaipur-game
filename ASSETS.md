@@ -61,3 +61,9 @@ Arjun and Diya: built in Blender 5.3 with MPFB 2.0.18 by the scripts in `tools/b
 - Made here: hair, braid, choli, lehenga, dupatta, jewellery, all prints.
 The CC-BY hair pack was downloaded but is not used.
 `tools/real.html` shows them on a plain floor.
+
+### The twelve story people, the crowd and the shop clothes
+Same tools and the same CC0 MakeHuman assets as Arjun and Diya; all scripts are in `tools/blender/`.
+- The twelve: `cast.py` (faces, builds, clothes), `skins12.py`, `b1.py`, `b2.py` (hair), `cloth12.py` (fabric pictures), `b3.py` (cloth is cut and dropped), `export12.py`, `ship12.py`, `marks.py`. Fabrics, hair and beards are made by these scripts.
+- The crowd (`assets/people/street.bin`, `street.json`): `crowd12.py` refits the same garments, arms, hands and shoes to the crowd's shared skeleton. `faces8.py` puts MakeHuman's CC0 skins on the eight crowd faces (`crowd.jpg`).
+- Shop clothes (`*_extra.glb`, `fab_*.jpg`): `extra.py` and `goods.py`.

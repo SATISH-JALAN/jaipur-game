@@ -8,10 +8,18 @@ def read(f):
     b=subprocess.run(['ffmpeg','-v','error','-i',str(f),'-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True).stdout;return np.frombuffer(b,'<f4').reshape(-1,2).astype(np.float64)
 bp=lambda x,a,b:sosfilt(butter(2,[a,b],'bandpass',fs=SR,output='sos'),x,axis=0)
 m=read(W/'score.wav')[:N];music=np.zeros((N,2));music[:len(m)]=m
-where={}
+where={};first={}
 for f in sorted(W.glob('raw/sound-*.json')):
     raw=np.fromfile(f.with_suffix('.f32'),'<f4').reshape(-1,2).astype(np.float64)
-    for c in json.loads(f.read_text()):where[c['name']]=(raw,c['t0'],c['n'])
+    for c in json.loads(f.read_text()):(where if f.stem.startswith('sound-v') else first)[c['name']]=(raw,c['t0'],c['n'])
+# the sound was recorded twice: when filming, and again with nobody talking. These scenes went a little differently the second time, so they keep
+# their first sound: from the start if nobody talks in it, or from the second at which the last passer-by has finished
+KEEP=dict(stakes=0)
+for c,t in KEEP.items():
+    raw,t0,k=first[c];n=int(k/60*SR);a=raw[int(t0*SR):int(t0*SR)+n].copy()
+    if t:
+        R2,T0,_=where[c];b=R2[int(T0*SR):int(T0*SR)+n];m=min(len(a),len(b));g=np.clip((np.arange(m)/SR-t)/.5+.5,0,1)[:,None];a=a[:m]*np.sqrt(g)+b[:m]*np.sqrt(1-g)
+    where[c]=(a,0,k)
 # how loud the game is in each scene, against the music
 LEVEL=dict(walk=.6,talk=1.,shop=.6,chai=.6,swap=.3,letter=.25,site=.5,stakes=.9,derby=.85,two=.85,truck=.75,deed=.8,aarti=.2,final=.85,climb=.9,won=.6,home=.3,**{'tour_'+k:.35 for k in 'roofs chaupar johari jantar palace jal fort albert mela patrika'.split()},bike=.95,race=.85,jump=.95,pots=.85,chase=.95,bust=1.,well=.9,kite=.6,holi=.7,teej=.7,ravan=.9,diwali=.9,rani=.85,passed=.6)
 game=np.zeros((N,2));duck=np.ones(N)
@@ -28,9 +36,8 @@ for (c,b,n,tr),o in zip(CUT,OFF):
 # the story, spoken: recorded lines laid over the picture, with everything else drawn back a little
 speech=np.zeros((N,2));under=np.ones(N)
 for v in VOICE:
-    y=read(HERE.parent.parent/f"assets/voice/{v['who']}/{v['key']}.mp3")[int(v['from']*SR):int(v['to']*SR)].copy();y=fade(y,.012,.05);y=y-sosfilt(butter(2,85,fs=SR,output='sos'),y,axis=0)
-    if v['who'] in('bunty','monty'):y=bp(y,330,3600)*1.35+y*.12   # they are on the phone
-    q=np.sqrt((y[np.abs(y).max(1)>.02]**2).mean());y=np.tanh(y*(.17/q))*1.0;a=int(v['at']*SR);y=y[:N-a];speech[a:a+len(y)]+=y;under[max(0,a-int(.12*SR)):a+len(y)+int(.1*SR)]=1-.62;duck[max(0,a-int(.12*SR)):a+len(y)+int(.1*SR)]=.36
+    y=read(W/f"vo/{v['id']}.wav").copy();y=fade(y,.006,.03);y=y-sosfilt(butter(2,70,fs=SR,output='sos'),y,axis=0)*0
+    q=np.sqrt((y[np.abs(y).max(1)>.02]**2).mean());y=np.tanh(y*(.235/q));a=int(v['at']*SR);y=y[:N-a];speech[a:a+len(y)]+=y;p0,p1=max(0,a-int(.14*SR)),a+len(y)+int(.12*SR);under[p0:p1]=.20;duck[p0:p1]=.27
 under=sosfilt(butter(1,3.2,fs=SR,output='sos'),under-1)+1
 k=int(.18*SR);duck=np.convolve(np.pad(duck,(k//2,k-k//2-1),'edge'),np.hanning(k)/np.hanning(k).sum(),'valid')[:N] if False else sosfilt(butter(1,3.2,fs=SR,output='sos'),duck-1)+1
 air=np.zeros((N,2))

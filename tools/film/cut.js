@@ -15,31 +15,50 @@ export const LIST=[
 export const BARS=58,DROP=[[6,14],[21,28],[32,36],[40,43],[46,50],[51,55]];
 /** Chapters: second it appears, how long it stays, part, name. */
 export const CARDS=[[17.3,3.2,'Part 1','Chai at Forty'],[50.9,3.2,'Part 2','Stakes in the Ground'],[58,3.4,'Part 3','Monty Has a Car'],[67.6,3.4,'Part 4','The Wall'],[72.4,3.4,'Part 5','Cut Him Down'],[77.2,3.4,'Part 6','Horn OK Please'],[95,2.6,'And then','Diya'],[98.3,2.3,'Part 7','Three for the Camera'],[103.5,1.9,'Part 8','What Bunty Signed'],[111.2,3.6,'Part 9','The Pink Queen']];
-const N={kishan:'Kishan',meher:'Meher',devi:'Devi Singh',bunty:'Bunty Bhati, builder',monty:'Monty, his nephew',savitri:'Savitri',imran:'Imran',gopal:'Gopal Das',aarti:'Aarti'};
-// second, who, recording, from, to, words
-export const VOICE=[
- [1.7,'kishan','wdxw3y',0,3.5,'You came here as a stranger with five hundred rupees.'],
- [17.1,'kishan','1baeinf',1.85,4.39,'Drive like the cups are your own children.'],
- [21.8,'meher','ryuce1',0,3.99,'If you are first on the roof, the whole sky is yours until the boys wake up.'],
- [26.7,'devi','1try1am',0,6.13,'Thirty-one years at this gate. I have saluted presidents and one very confident goat.'],
- [34.1,'kishan','cklk1p',0,7.2,'The first pot is for the sweepers. I do not charge them. Everyone else pays twelve rupees and one piece of news.'],
- [43.45,'kishan','47ha3w',0,4.9,'Bunty Builders. Your lane, our car park. They want us gone in ten days.'],
- [48.7,'bunty','1spycex',0,2.2,'Hello, hello. This is Bunty Bhati.'],
- [52.5,'bunty','1spycex',2.3,4.65,'You broke my little sticks. I like that.'],
- [55.3,'monty','606pk2',1.6,3.97,'You lose, you tell the chai man to pack.'],
- [61.9,'monty','8tjc6j',0,3.31,'There was sand on the road. And the sun. And my shoes are new.'],
- [67.5,'savitri','56ls1k',4.5,6.79,'The wall only loves you while you are moving.'],
- [72.3,'imran','1vte7fu',1.3,5.09,'Cut two of them. Let the name fall in the drain where it can be happy.'],
- [76.5,'gopal','pst3vo',2.95,7.83,'Every brick for this car park comes in one painted truck, and he leaves the keys in it.'],
- [81.7,'bunty','1wae5u6',0,4.6,'My truck. My own father painted that truck. Now you have made it personal.'],
- [89.1,'kishan','1eudu5m',0,1.95,'I am leaving the lamp on tonight.'],
- [93.6,'imran','182qgi1',0,5.25,'People must hear about our lane, and people only watch one thing. They watch idiots flying.'],
- [99.2,'devi','1l19502',3.3,5.55,'The second jump was the best one.'],
- [101.8,'devi','yt0y82',0,3.45,'The real deed is in his site office by Patrika Gate.'],
- [105.75,'aarti','1uv4o6n',0,4.6,'This is it. The lane belongs to the people who sweep it, sell in it and sleep above it.'],
- [110.7,'bunty','3kaa1w',3.2,9.13,'Race me to the fort. If you win, I tear up the plan. If I win, you tear up the deed.'],
- [120.5,'bunty','1bfj3wd',0,2.1,'Take the keys. No, take them.'],
- [123,'kishan','1ks16u0',0,5.6,'He came to the stall. He drank one chai, he paid for two, and he said the lane is a good lane.'],
- [132.3,'kishan','1ks16u0',5.78,7.48,'Sit. This one is free.'],
- [134.9,'kishan','wdxw3y',3.55,6.64,'Look at the board. I have painted your name on it.']].map(([at,who,key,from,to,text])=>({at,who,key,from,to,text,name:N[who]}));
+/** The story, told by Kishan while you see it. [second it starts, second it must be over, words, who is seen saying it (nobody: he is telling it)] */
+export const SCRIPT=[
+ [.9,2.7,'This is Jaipur.'],
+ [2.75,5.75,'He came with five hundred rupees, and no plan.'],
+ [7.6,14.2,'You have legs and you are not using them. Five cups. Five people. Chai is only chai while it is hot.','Kishan'],
+ [14.6,16.7,'First, he bought a turban.'],
+ [17.0,21.4,'Then he took my cousin’s auto, and five hot cups of chai.'],
+ [21.7,22.8,'The rooftops.'],[22.9,24.0,'Badi Chaupar.'],[24.1,25.2,'Johari Bazaar.'],[25.3,26.4,'Jantar Mantar.'],[26.5,27.6,'The City Palace.'],[27.7,28.8,'Jal Mahal.'],[28.9,30.0,'Nahargarh Fort.'],[30.1,31.2,'Albert Hall.'],[31.3,32.4,'The fair.'],[32.5,33.7,'Patrika Gate.'],
+ [33.8,36.1,'Me. The bangle maker. The kite girl.'],
+ [36.2,38.5,'A man with a secret. The palace guard.'],
+ [38.6,41.0,'One reads paper. One reads stars.'],
+ [41.05,43.35,'Flowers, autos, boats.'],
+ [43.5,48.15,'Then a letter came. Bunty Builders. Your lane, our car park. You have ten days.','Kishan'],
+ [48.2,50.5,'He had a crane, and a very big sign.'],
+ [50.8,55.1,'He put wooden stakes in our ground. Arjun put a car over them.'],
+ [55.4,57.7,'Bunty’s nephew wanted a race.'],
+ [58.8,62.4,'Monty had the red car. Soon he had a very good view of ours.'],
+ [62.6,64.7,'Arjun raced autos.'],
+ [65.0,67.1,'He raced motorcycles.'],
+ [67.6,71.9,'At the fair, he rode straight up a wall. Nobody breathed.'],
+ [73.0,76.7,'And Diya? She cut Bunty’s kite right out of the sky.'],
+ [77.2,81.5,'Then Arjun borrowed Bunty’s truck. He did not ask.'],
+ [82.0,86.0,'The police had questions. A lot of questions.'],
+ [88.1,89.4,'Caught.'],
+ [90.25,91.9,'And locked up.'],
+ [92.0,94.9,'But the lane had one more friend.'],
+ [95.0,96.2,'Diya.'],
+ [96.7,99.3,'She does not wait for bridges.'],
+ [100.1,101.4,'Sometimes, she should.'],
+ [101.45,103.6,'Bunty had nice pots. Had.'],
+ [103.7,105.7,'And then, she found the real deed.'],
+ [105.9,110.4,'The lane belongs to the people who live in it.','Aarti'],
+ [110.5,112.5,'So Bunty wanted one last race.'],
+ [113.2,115.7,'His pink car, against our white one.'],
+ [115.8,119.8,'Up the mountain, to the fort. I could not watch. I spilled the milk.'],
+ [120.1,122.4,'He won. He even got the car.'],
+ [122.6,124.8,'So the lane stayed. We played Holi.'],
+ [125.0,127.1,'Teej came, with elephants.'],
+ [127.4,129.5,'We burned Ravan.'],
+ [129.65,132.25,'And at Diwali, we lit every lamp.'],
+ [132.3,134.6,'Sit, sit. This one is free.','Kishan'],
+ [134.9,138.5,'You came as a stranger. Now your name is on our board.'],
+ [5.95,7.3,'That is Arjun.']];
+import {LEN} from './vo.js';
+/** Lines with the length they were recorded in (vo.js is written by tools/voice/google.py). */
+export const VOICE=SCRIPT.map(([at,by,text,name],i)=>({id:String(i+1).padStart(2,'0'),at,by,text,name:name||'',len:LEN[i]??by-at}));
 if(typeof process!=='undefined'&&process.argv?.[1]?.endsWith('cut.js'))console.log(JSON.stringify({LIST,BARS,VOICE}));

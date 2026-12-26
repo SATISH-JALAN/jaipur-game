@@ -5,12 +5,13 @@ Walk, drive, trade and get into trouble in the old city, through a year of festi
     npm install
     npm start        # http://localhost:5180
     node tools/check-story.mjs     # checks that every clue can be found
-    node tools/check-physics.mjs   # measures how each vehicle drives
+    node tools/check-physics.mjs   # measures how each vehicle drives, brakes, corners, crashes and floats
+    node tools/check-bodies.mjs    # measures how people fall
 
 - `src/story.js`: every person, routine, line, clue and place. Edit this to change the story.
 - `src/heroes.js`: the twelve modelled people and their movement.
 - `src/city.js`, `src/kit.js`, `src/hawa.js`: landmarks and bazaars.
-- `src/life.js`: crowd, kites, pigeons, lanterns. `src/sky.js`: sun, sky, fog. `src/sound.js`: music and street sound.
+- `src/life.js`: crowd, kites, pigeons, lanterns. `src/sky.js`: sun, sky, fog. `src/sound.js`: street sound and volumes.
 - `src/main.js`: camera, interface, lights, rendering.
 
 Open a moment directly with `?t=17.2&view=fort` (hour in decimals, place id from `story.js`).
@@ -40,12 +41,21 @@ Background people come in five kinds of dress (lehenga and odhni, sari, salwar k
 
 ## The game (`src/game/`)
 - `phys.js` solid world and the fixed 60-a-second step (Rapier, Apache-2.0). Shapes come from `solid` in `src/util.js` and `city.foot`; only those within about 75 m exist at once.
-- `drive.js` vehicle weights, power, grip and steering. No graphics, so it can be tested from the command line.
-- `player.js` walking, climbing, swimming, driving and the camera. `kite.js` flying and cutting. `loose.js` things you can knock over.
-- `folk.js` names, jobs, moods and everything passers-by say. `town.js` goods, prices, places and paid work.
+- `drive.js` vehicles: springs and dampers, load on each wheel, tyre slip, engine, gears, brakes, leaning scooters, water. No graphics, so it can be tested from the command line. All tuning is in `SPEC`.
+- `body.js` falling people: ten jointed parts each, at most six people at once. `fx.js` smoke, skid marks, dents, glass, splashes.
+- `player.js` walking, climbing, swimming, driving and the camera. `kite.js` flying and cutting. `loose.js` things you can knock over, carry, throw and break.
+- `folk.js` names, jobs and moods. `lines.js` everything people say. `town.js` goods, prices, places and paid work.
 - `law.js` witnesses, officers, jeeps, roadblocks. `days.js` the calendar, weather and festivals. `hud.js` screen, map, keyboard, gamepad, touch.
 - `thin.js` draws only what is near you. `game.js` ties it together and saves to this browser under `jaipur-life`.
 - `src/traffic.js` the two traffic loops. `src/civic.js` police station, garage, clinic, home and the road to Nahargarh.
 - `tools/play-check.js` robot tests for the browser console: `T=await import('/tools/play-check.js'); await T.begin(); await T.checks.shops()`. It turns saving off, so reload afterwards.
 - Dates are for 2027. Teej and Eid are estimated from the moon.
 - `.backup-v6/` holds the version before the game.
+
+## Voices
+- `src/voice.js` plays recorded lines from where the speaker stands. The recordings are in `assets/voice/<voice>/`, named by a hash of the text, so **changing a line in `lines.js` or `story.js` means recording it again**. Until then that line shows as text.
+- To record: get `kokoro-v1.0.onnx` and `voices-v1.0.bin` (about 350 MB, not included here), then `node tools/voice/lines.mjs > lines.json`, `python tools/voice/record.py <model folder> lines.json assets/voice 0 1`, `node tools/voice/index.mjs lines.json`. Only new lines are recorded. `accent.py` holds the Indian pronunciation rules.
+
+## Music
+- Seven original pieces made by `tools/music/make.py` (needs numpy, scipy and ffmpeg). `python tools/music/make.py assets/music day` makes one. `src/music.js` picks by hour, festival, driving and chases.
+- `.backup-v7/` holds the version before physics, voices and music. `.backup-v8/` holds this version.

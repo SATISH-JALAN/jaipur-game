@@ -1,0 +1,27 @@
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+let s=1727; export const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+export const rr=(a,b)=>a+(b-a)*rnd(), pick=a=>a[Math.floor(rnd()*a.length)];
+export const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+/** Bake one colour into a geometry so many parts can merge into a single mesh. */
+export function tint(g,c){g=g.index?g.toNonIndexed():g;const n=g.attributes.position.count,k=new THREE.Color(c),a=new Float32Array(n*3);for(let i=0;i<n;i++)k.toArray(a,i*3);
+ g.setAttribute('color',new THREE.BufferAttribute(a,3));g.deleteAttribute('uv');return g}
+export const at=(g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{if(rx)g.rotateX(rx);if(ry)g.rotateY(ry);if(rz)g.rotateZ(rz);return g.translate(x,y,z)};
+export const box=(w,h,d,c,x,y,z)=>tint(at(new THREE.BoxGeometry(w,h,d),x,y,z),c);
+export const cyl=(a,b,h,c,x,y,z,n=10)=>tint(at(new THREE.CylinderGeometry(a,b,h,n),x,y,z),c);
+export const merge=l=>mergeGeometries(l,false);
+export function mesh(g,m,{cast=true,receive=true}={}){const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=receive;return o}
+export const painted=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82});
+export function canvasTex(w,h,draw,{repeat=false}={}){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);
+ t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+/** Cusped Rajput arch path, centred on x, springing at y1, apex at y0. */
+export function arch(g,x,y0,y1,yb,w,cusps=5){const h=w/2;g.beginPath();g.moveTo(x-h,yb);g.lineTo(x-h,y1);
+ const P=i=>{const a=Math.PI*(1-i/cusps),px=x+Math.cos(a)*h,k=Math.sin(a);return [px,y1-(y1-y0)*Math.pow(k,.8)]};
+ for(let i=1;i<=cusps;i++){const a=P(i-1),b=P(i),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=mx-x,dy=my-y1,l=Math.hypot(dx,dy)||1,o=w*.07;g.quadraticCurveTo(mx+dx/l*o,my+dy/l*o,b[0],b[1])}
+ g.lineTo(x+h,yb);g.closePath()}
+export function dome(r,h,c,x,y,z,n=16,sz=1){const p=[[0,1],[.12,.97],[.35,.88],[.62,.7],[.86,.45],[1,.2],[.98,.08],[.9,0]].reverse().map(([a,b])=>new THREE.Vector2(Math.max(a*r,1e-4),b*h));
+ const g=new THREE.LatheGeometry(p,n);g.scale(1,1,sz);return tint(at(g,x,y,z),c)}
+export function finial(h,x,y,z,c='#c79a3c'){const p=[[.0,0],[.16,.02],[.07,.12],[.17,.26],[.06,.4],[.11,.5],[.035,.62],[0.001,1]].map(([a,b])=>new THREE.Vector2(a*h,b*h));return tint(at(new THREE.LatheGeometry(p,8),x,y,z),c)}
+export function chhatri(w,c,x,y,z,line='#f3e3cf'){const l=[box(w*1.15,.18,w*1.15,line,x,y+.09,z)],h=w*.62,o=w*.42;
+ for(const a of[-1,1])for(const b of[-1,1])l.push(cyl(.07*w/2,.085*w/2,h,line,x+a*o,y+.18+h/2,z+b*o,8));
+ l.push(box(w*1.4,.1,w*1.4,line,x,y+.2+h,z),box(w*1.05,.2,w*1.05,c,x,y+.35+h,z),dome(w*.5,w*.5,c,x,y+.45+h,z),finial(w*.38,x,y+.43+h+w*.48,z));return l}

@@ -75,8 +75,9 @@ export const POSE={easy:0,clasp:1,behind:2,photo:3,talk:4,hip:5,call:6,fold:7,ki
 const PT=[[.04,.3,.25,.09],[.06,.24,.2,.08], [.34,1.12,.95,.05],[.34,1.12,.95,.05], [-.62,.5,1.35,.12],[-.62,.5,1.35,.12], [1.0,1.15,.42,.02],[1.0,1.15,.42,.02], [.3,1.45,.15,.12],[.1,.5,.3,.08], [.05,.3,.2,.08],[-.4,1.35,1.0,.62], [.62,2.2,-.12,.3],[.05,.3,.2,.08], [.42,1.62,1.2,.1],[.34,1.5,1.2,.1], [2.15,.75,-.05,.06],[1.45,1.1,.05,.08], [1.5,.12,.0,.1],[.05,.3,.2,.08], [.42,1.62,.62,.05],[.05,.35,.25,.08]].map(a=>new THREE.Vector4(...a));
 /** Joint turns for up to six falling people, filled in by the game. */
 export const RAG=Array.from({length:54},()=>new THREE.Vector4(0,0,0,1));
-const RIG=`attribute vec4 rig,cA,cB,cC,gait;uniform float uT;uniform vec4 uPose[22],uRag[54];uniform vec3 uHair[8];uniform highp sampler2D uTab;varying vec2 vCU;varying vec4 vPat;varying vec3 vHP;varying vec3 vPt;
+const RIG=`attribute vec4 rig,cA,cB,cC,gait;uniform float uT;uniform vec4 uPose[22],uRag[54];uniform vec3 uHair[8];uniform highp sampler2D uTab;varying vec2 vCU;varying vec4 vPat;varying vec3 vHP;varying vec3 vPt,vBd;
 mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,-s,0.,s,c);}mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
+float bell(float x,float w){x/=w;return exp(-x*x);}
 vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 // a falling body: the physics gives nine turns (head, arms, legs), each measured from the chest
 void limb(inout vec3 p,inout vec3 n,vec4 a,vec4 b,vec3 o,float len,float w){vec3 v=p-o,e=vec3(0.,-len,0.);p=o+mix(qr(a,v),qr(a,e)+qr(b,v-e),w);n=normalize(mix(qr(a,n),qr(b,n),w));}
@@ -95,11 +96,15 @@ void act(inout vec3 p,inout vec3 n){float id=rig.x,sw=rig.y,pk=gait.w,face=mod(p
  if(sw!=0.&&!hd){float s=sign(sw);if(rig.z>1.){vec4 a=uPose[int(pose+.5)*2+(s>0.?1:0)];float busy=step(.5,pose);
    float live=pose==4.?sin(uT*1.7+gait.x*2.+s):0.;a.x-=sw*sin(ph)*go*(1.-.85*busy)+live*.12*step(s,0.);a.y+=go*.22*(1.-busy)*(1.-sin(ph)*s)+live*.22*step(s,0.)+(pose==8.?.3*sin(uT*2.3+gait.x)*s:0.);a.x+=pose==8.?.14*sin(uT*2.3+gait.x)*s:0.;
    vec3 o=vec3(s*(rig.z-1.),1.32,0.);vec3 v=p-o;float w=smoothstep(-.225,-.325,v.y);mat3 E=ry(-s*a.z*w)*rx(a.y*w);vec3 el=vec3(0.,-.275,0.);v=el+E*(v-el);mat3 M=rz(s*a.w)*rx(a.x);p=o+M*v;n=M*E*n;}
-  else{float st=sw*sin(ph)*go,fl=max(0.,s*cos(ph))*.95*go+.06*go;vec3 o=vec3(s*.08,rig.z,0.),v=p-o;float w=smoothstep(-.35,-.49,v.y),f=smoothstep(-.74,-.8,v.y);mat3 K=rx(-fl*w);vec3 kn=vec3(0.,-.42,0.);v=kn+K*(v-kn);mat3 M=rx(st);p=o+M*v;n=M*K*n;p.y+=.0;}}
+  else{// one stride, from heel strike to heel strike: the knee gives as weight comes on, straightens, then folds to swing through; the ankle pushes off
+   float f1=fract(ph/6.28319-.25+(s<0.?.5:0.)),run=step(1.2,go),gg=min(go,1.);float st=abs(sw)*(cos(f1*6.28319)*(1.+.45*run)+.2+.12*run)*gg,fl=(.05+.2*bell(f1-.13,.075)*(1.+run)+(.94+.62*run)*bell(f1-.73+.05*run,.115))*gg,an=(.24*bell(f1-1.,.09)+.24*bell(f1,.06)-.5*bell(f1-.6,.085))*gg;
+   vec3 o=vec3(s*.08,rig.z,0.),v=p-o;float w=smoothstep(-.35,-.49,v.y),f=smoothstep(-.735,-.79,v.y);mat3 A=rx(an*f);vec3 ak=vec3(0.,-.78,0.);v=ak+A*(v-ak);mat3 K=rx(-fl*w);vec3 kn=vec3(0.,-.42,0.);v=kn+K*(v-kn);mat3 M=rx(st);p=o+M*v;n=M*K*A*n;}}
  if(id>2.1&&id<2.25||id>3.1&&id<3.3){float h=clamp(1.-p.y,0.,1.);p.x+=sin(ph+p.y*2.5)*.03*h*go;p.z+=cos(ph*2.+p.y*3.)*.022*h*go;}
  if(id>.5&&id<1.5&&sw==0.&&p.y<.84)p.z+=sin(ph)*sign(p.x)*go*(.84-p.y)*.32;
  if(!(sw!=0.&&rig.z<1.&&!hd)&&!(p.y<.12)){float h=smoothstep(.1,1.1,p.y);p.x+=h*(.014*sin(uT*.41+gait.x*5.)*(1.-go)+.012*sin(ph)*go);p.y+=.004*sin(uT*1.3+gait.x*2.)*smoothstep(1.,1.25,p.y);}
- p.y+=(abs(cos(ph))-.6)*.03*go;}
+ // shoulders turn against the hips, and the body rides over whichever leg is down
+ if(go>0.){bool leg=sw!=0.&&rig.z<1.&&!hd;float h=leg?0.:smoothstep(.98,1.34,p.y)*(hd?.25:1.),g=min(go,1.),a=(.13*h-.07*(1.-smoothstep(.95,1.15,p.y)))*sin(ph)*g;mat3 Y=ry(a);p=Y*p;n=Y*n;float l=(.03+.1*step(1.2,go))*g*smoothstep(.85,1.,p.y);p.z+=(p.y-.9)*l;p.x-=cos(ph)*.017*g*(leg?.35:1.);p.y+=(cos(ph*2.)*.014-.006)*g*(1.+step(1.2,go));}
+ p.y+=0.;}
 `;
 // cloth patterns, one per layer, drawn white on black
 const SW=['plain','buti','bandhani','leheriya','stripe','brocade','check','jaal'];
@@ -111,15 +116,18 @@ function swatches(){const N=512,d=new Uint8Array(N*N*SW.length),c=document.creat
 export function figMat(){
  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,side:THREE.DoubleSide}),B=new THREE.Color(D.m.skin),time={value:0},U={uT:time,uPose:{value:PT},uRag:{value:RAG},uHair:{value:D.hair},uTab:{value:D.table}},F={uFace:{value:D.face},uSkin:{value:B},uSw:{value:swatches()},uWv:{value:weave()}};m.uniforms_={time};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,F);
-  s.vertexShader=RIG+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=normal,PP=position;vHP=vec3(0.);vPt=vec3(rig.x,rig.y,0.);act(PP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=PP;')
+  s.vertexShader=RIG+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=normal,PP=position;vHP=vec3(0.);vBd=position;vPt=vec3(rig.x,rig.y,0.);act(PP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=PP;')
   .replace('#include <color_vertex>',`#include <color_vertex>
   {float id=rig.x,face=mod(gait.w,8.);vCU=uv;vPat=vec4(1.,.86,.55,0.);vec3 sk=mix(vec3(.225,.1,.052),vec3(.5,.275,.155),fract(gait.x*7.31));if(id>7.7){}else if(id>6.5)vColor.rgb*=uHair[int(face+.5)];else if(id>5.5){}else if(id>3.5)vColor.rgb*=sk;
    else if(id>2.5){vColor.rgb*=cC.rgb;vPat=vec4(cA.rgb,cC.w);}else if(id>1.5){vColor.rgb*=cB.rgb;vPat=vec4(cC.rgb,cB.w);}else if(id>.5){vColor.rgb*=cA.rgb;vPat=vec4(cB.rgb,cA.w);}
    float br=dot(vPat.rgb,vec3(.33)),me=id>2.5&&id<3.5?dot(cC.rgb,vec3(.33)):id>1.5&&id<2.5?dot(cB.rgb,vec3(.33)):dot(cA.rgb,vec3(.33));if(abs(br-me)<.16)vPat.rgb=me>.3?vPat.rgb*.25:mix(vPat.rgb,vec3(1.,.86,.55),.8);}`);
-  s.fragmentShader=`uniform sampler2D uFace,uWv;uniform highp sampler2DArray uSw;uniform vec3 uSkin;varying vec2 vCU;varying vec4 vPat;varying vec3 vHP;varying vec3 vPt;float rgh,stn;
-  float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float hn(float x){float i=floor(x),f=fract(x);return mix(hh(vec2(i,1.)),hh(vec2(i+1.,1.)),f*f*(3.-2.*f));}
+  s.fragmentShader=`uniform sampler2D uFace,uWv;uniform highp sampler2DArray uSw;uniform vec3 uSkin;varying vec2 vCU;varying vec4 vPat;varying vec3 vHP;varying vec3 vPt,vBd;float rgh,stn,wrk;
+  float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+vec2(1.,1.)),f.x),f.y);}
+  // folds: long ones that hang from shoulder and hip, short ones bunched at elbow, waist and knee
+  float folds(vec3 b,float limb){float a=atan(b.x,b.z+.001),v=vn(vec2(a*3.1+b.y*2.2,b.y*3.2)+vPat.xy*9.),h=vn(vec2(a*1.6,b.y*21.+sin(a*2.+b.y*6.)*1.4)+vPat.yz*7.);float c=limb>.5?exp(-pow((b.y-(b.y>.8?1.04:.44))/.09,2.)):exp(-pow((b.y-1.0)/.11,2.))+.5*exp(-pow((b.y-1.3)/.07,2.));return v*.6+abs(h-.5)*2.*c*.75;}
+  float hn(float x){float i=floor(x),f=fract(x);return mix(hh(vec2(i,1.)),hh(vec2(i+1.,1.)),f*f*(3.-2.*f));}
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   {float id=vPt.x;rgh=.88;stn=0.;
+   {float id=vPt.x;rgh=.88;stn=0.;wrk=0.;
    if(id>7.7){rgh=.32;}
    else if(id>6.5){vec3 q=id>7.2?vec3(vCU.x*.4,vCU.y*.2,0.):vHP-vec3(0.,.12,.02);float a=id>7.2?vCU.x*6.28+vCU.y*5.:atan(q.x,q.y+.02),l=id>7.2?vCU.y:q.z;stn=hn(a*46.+hn(l*30.)*1.5)*.55+hn(a*115.+l*25.)*.45;
     if(id<7.2){float men=step(0.,vPt.y),L=abs(vPt.y);if(vPt.z+(stn-.5)*.5<.36+.12*L)discard;if(men>.5&&L>.3){float f=fwidth(a*130.);float c=hh(floor(vec2(a*130.+l*50.,l*90.)));if(c*step(f,1.2)+.5*step(1.2,f)<(L-.25)*.85)discard;}diffuseColor.rgb*=mix(1.,.45+.62*L,men);}
@@ -128,19 +136,19 @@ export function figMat(){
    else if(id>3.5){rgh=.58;if(id<4.5){float f=vPat.w;}}
    else if(id>.5){vec2 u=vCU;float limb=step(.01,abs(vPt.y)),fw=max(fwidth(u.x),fwidth(u.y));u*=limb>.5?vec2(.34,.5):vec2(1.);float k=texture(uSw,vec3(u,vPat.w)).r;float veil=step(3.1,id),skirt=step(2.1,id)*step(id,2.35);diffuseColor.rgb=mix(diffuseColor.rgb,vPat.rgb*(.55+.45*vColor.g/max(.05,max(vColor.r,max(vColor.g,vColor.b)))),k*.85*step(.5,vPat.w));
     if(veil+skirt>.5){float d=min(vCU.y,veil>.5?min(vCU.x,1.-vCU.x)*2.2:9.),along=(d==vCU.y?vCU.x*44.:vCU.y*26.),f=fwidth(along);vec3 au=vec3(.72,.44,.1);float band=smoothstep(.088,.084,d),teeth=step(d,.084+.03*(1.-abs(fract(along)*2.-1.))*smoothstep(.6,.2,f)),z=step(.5,fract(d*60.));vec2 c=vec2(fract(along)-.5,(d-.045)*22.);float fl=smoothstep(.36,.3,length(c))-smoothstep(.16,.12,length(c));vec3 bc=mix(vPat.rgb*.6,au,.25);bc=mix(bc,au*1.35,clamp(fl*smoothstep(.7,.25,f)+step(d,.012)+step(abs(d-.078),.006),0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,bc*(.75+.25*hh(floor(vec2(along*9.,d*300.)))),max(band,teeth));rgh=mix(rgh,.5,band);}
-    diffuseColor.rgb*=.93+.14*texture2D(uWv,vCU*vec2(2.3,3.1)).x;}
+    diffuseColor.rgb*=.93+.14*texture2D(uWv,vCU*vec2(2.3,3.1)).x;if(id<2.6){wrk=folds(vBd,limb);diffuseColor.rgb*=.8+.32*wrk;}}
    }`)
   .replace('#include <map_fragment>','')
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=0.;')
   .replace('#include <normal_fragment_maps>',`{float id=vPt.x;if(id>.5&&id<3.5){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 a=dFdx(vCU),b=dFdy(vCU);vec3 r1=cross(dy,normal),r2=cross(normal,dx),T=r1*a.x+r2*b.x,Bt=r1*a.y+r2*b.y;float dm=max(dot(T,T),dot(Bt,Bt)),sc=dm==0.?0.:inversesqrt(dm);float limb=step(.01,abs(vPt.y));vec2 u=vCU*(limb>.5?vec2(.5,1.):vec2(1.));
-    vec2 w=(texture2D(uWv,u*vec2(1.7,1.3)).xy-.5)*1.1+(texture2D(uWv,u*7.).xy-.5)*.55;w*=faceDirection;normal=normalize(normal+(T*w.x+Bt*w.y)*sc*.62);}
+    vec2 w=(texture2D(uWv,u*vec2(1.7,1.3)).xy-.5)*1.1+(texture2D(uWv,u*7.).xy-.5)*.55;w*=faceDirection;normal=normalize(normal+(T*w.x+Bt*w.y)*sc*.62);if(id<2.6){float fr=smoothstep(14.,4.,length(vViewPosition));vec2 dH=vec2(dFdx(wrk),dFdy(wrk))*.021*fr;float dt=dot(dx,r1)*faceDirection;vec3 gr=sign(dt)*(dH.x*r1+dH.y*r2);normal=normalize(abs(dt)*normal-gr);}}
     else if(id>3.5&&id<5.5){float f=smoothstep(3.,.8,length(vViewPosition));vec2 q=vHP.xy*900.;normal=normalize(normal+.05*f*vec3(hh(floor(q))-.5,hh(floor(q)+7.)-.5,0.));}}`)
   .replace('#include <opaque_fragment>','{float id=vPt.x,rim=1.-saturate(dot(normal,normalize(vViewPosition)));if(id>3.5&&id<5.5)outgoingLight+=totalDiffuse*vec3(1.,.72,.6)*rim*rim*.45;else if(id>.5&&id<3.5)outgoingLight+=totalDiffuse*rim*rim*rim*.7;}\n#include <opaque_fragment>');
   // each face owns one tile of the sheet
   s.vertexShader=s.vertexShader.replace('varying vec2 vCU;','varying vec2 vCU;varying vec2 vFU;').replace('vCU=uv;','vCU=uv;vFU=vec2((clamp(uv.x,.004,.996)+mod(face,4.))*.25,(clamp(uv.y,.002,.998)+1.-floor(face/4.))*.5);');s.fragmentShader='varying vec2 vFU;\n'+s.fragmentShader.replace('float f=vPat.w;','diffuseColor.rgb*=texture2D(uFace,vFU).rgb/uSkin;')};
- m.customProgramCacheKey=()=>'crowd3';
- const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});d.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=RIG+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,NN=vec3(0.,1.,0.);act(transformed,NN);')};d.customProgramCacheKey=()=>'crowdDepth3';m.userData.depth=d;return m}
+ m.customProgramCacheKey=()=>'crowd4';
+ const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});d.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=RIG+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,NN=vec3(0.,1.,0.);act(transformed,NN);')};d.customProgramCacheKey=()=>'crowdDepth4';m.userData.depth=d;return m}
 const made={};
 /** Each outfit is built once; every district gets its own light copy that shares the same vertices. */
 export const figure=(type,isFar)=>{const k=type+isFar;if(!made[k]){far=isFar;made[k]=FIG[type]();far=false}const g=new THREE.BufferGeometry(),b=made[k];for(const n in b.attributes)g.setAttribute(n,b.attributes[n]);if(b.index)g.setIndex(b.index);return g};

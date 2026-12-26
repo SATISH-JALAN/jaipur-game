@@ -28,7 +28,8 @@ Background people come in five kinds of dress (lehenga and odhni, sari, salwar k
 - To look at them closely, open `/tools/crowd.html` (add `?walk=1`, `?kid=1` or `?far=1`).
 
 ## Surfaces, light and props
-- `src/surface.js` weathered plaster/stone shader, relief made from the drawn façades, sky reflections for brass, silver and vehicles.
+- `src/clouds.js` clouds marched through in 3D, `src/grime.js` cracks, stains and litter, `src/clutter.js` cables, pipes and cooling units.
+- `src/surface.js` weathered plaster/stone/asphalt shader, relief made from the drawn façades, sky reflections for brass, silver and vehicles.
 - `src/finish.js` contact shadows from depth, then the final colour grade.
 - `src/props.js` market goods, leaves, lawn, and the scanned Poly Haven props (CC0) at the stalls. Small goods are drawn only near the camera.
 - `.backup-v3/` holds the version before this pass.

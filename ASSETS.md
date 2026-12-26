@@ -32,13 +32,13 @@ Not downloaded. Credit to the author is required. Quality not yet inspected.
 
 ## What the first scene actually uses
 Five Poly Haven textures: red_plaster_weathered, worn_asphalt, rectangular_paving, dry_ground_rocks, rock_face_03.
-Buildings, people, vehicles, kites, trees and signs are generated in `src/`. The other downloads are spare for later.
+Buildings, kites, trees and signs are generated in `src/`; vehicles and people are built in Blender by the scripts in `tools/blender/`. The other downloads are spare for later.
 Also used: three.js (MIT) and the Google Fonts Rozha One and Mukta (SIL Open Font License).
 
 ## Update, full city build
 
 Shipped and used: the five Poly Haven texture sets listed above, `audio/bell_strike.ogg` (public domain), Rozha One and Mukta fonts.
-All other sound is synthesised in `src/sound.js`. All buildings, people, clothes, vehicles, kites and trees are modelled in `src/`.
+All other sound is synthesised in `src/sound.js`. Buildings, kites and trees are modelled in `src/`, vehicles and people in Blender by our own scripts.
 Downloaded but not used by the page: the HDRIs, the glTF props, `bells_ambience.ogg` and both character packs. They can be removed before publishing.
 `references/` is for study only and must not be published.
 
@@ -74,3 +74,8 @@ Same tools and the same CC0 MakeHuman assets as Arjun and Diya; all scripts are 
 - `src/finish.js`: corner shading, air and sun haze, colour, and edge smoothing with sharpening, all after the picture is drawn. By day the colour conversion happens in the same step.
 - `tools/play-check.js`: `cost()` reports speed, `live(a,b)` compares two settings fairly by swapping them every second and a half.
 - Kurtas: `export12.py` makes a `sit` shape for each one, laid over the lap; `src/bodies.js` blends it in as the thighs come up.
+
+## Vehicles (assets/vehicles)
+All ten vehicles are our own work: built in Blender 5.3 by `tools/blender/veh/` (`bash tools/blender/veh/run.sh car taxi ...`). No outside models, logos or textures are used; names on them (Shaan, Bahadur, Swagat) are invented.
+`riders.bin` holds the game's own people, seated by `tools/film/riders.js` and thinned by `tools/blender/veh/riders.py`.
+Clouds (`src/clouds.js`), dirt, cracks and peeling paint (`src/grime.js`) are computed, not photographed.

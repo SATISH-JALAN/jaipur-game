@@ -25,3 +25,12 @@ export function finial(h,x,y,z,c='#c79a3c'){const p=[[.0,0],[.16,.02],[.07,.12],
 export function chhatri(w,c,x,y,z,line='#f3e3cf'){const l=[box(w*1.15,.18,w*1.15,line,x,y+.09,z)],h=w*.62,o=w*.42;
  for(const a of[-1,1])for(const b of[-1,1])l.push(cyl(.07*w/2,.085*w/2,h,line,x+a*o,y+.18+h/2,z+b*o,8));
  l.push(box(w*1.4,.1,w*1.4,line,x,y+.2+h,z),box(w*1.05,.2,w*1.05,c,x,y+.35+h,z),dome(w*.5,w*.5,c,x,y+.45+h,z),finial(w*.38,x,y+.43+h+w*.48,z));return l}
+/** Smooth surface through elliptical rings, listed bottom to top: [y, rx, rz, cz, pleat]. a=0 faces +z. */
+export function loft(R,seg=16,{a0=0,a1=Math.PI*2,pleats=14}={}){const P=[],U=[],I=[],W=seg+1;R.forEach(([y,rx,rz,cz=0,pl=0],j)=>{for(let i=0;i<=seg;i++){const a=a0+(a1-a0)*i/seg,k=1+pl*Math.sin(a*pleats);P.push(Math.sin(a)*rx*k,y,Math.cos(a)*rz*k+cz);U.push(i/seg,(y-R[0][0])/((R[R.length-1][0]-R[0][0])||1))}});
+ for(let j=0;j<R.length-1;j++)for(let i=0;i<seg;i++){const p=j*W+i;I.push(p,p+1,p+W+1,p,p+W+1,p+W)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
+ if(Math.abs(a1-a0-Math.PI*2)<1e-6){const n=g.attributes.normal,a=new THREE.Vector3(),b=new THREE.Vector3();for(let j=0;j<R.length;j++){a.fromBufferAttribute(n,j*W);b.fromBufferAttribute(n,j*W+seg);a.add(b).normalize();n.setXYZ(j*W,...a);n.setXYZ(j*W+seg,...a)}}return g}
+export const ell=(rx,ry,rz,c,x,y,z,n=12,m=9)=>tint(at(new THREE.SphereGeometry(1,n,m).scale(rx,ry,rz),x,y,z),c);
+/** Vertex-coloured stone that floodlights warm up after dark without costing a real light. */
+const glowU={value:0};export const lit=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});lit.onBeforeCompile=s=>{s.uniforms.uGlow=glowU;s.fragmentShader='uniform float uGlow;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*vec3(1.,.62,.3)*uGlow;')};
+export const setGlow=k=>{glowU.value=k};

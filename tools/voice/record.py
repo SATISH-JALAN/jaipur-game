@@ -8,7 +8,7 @@ mdl,lines,out,part,parts=sys.argv[1],sys.argv[2],sys.argv[3],int(sys.argv[4]),in
 V={'m1':('am_michael:.5 hm_omega:.5',1,1),'m2':('am_puck:.6 hm_psi:.4',1.02,1.02),'m3':('bm_george:.5 hm_omega:.5',.95,.95),'m4':('am_fenrir:.6 hm_psi:.4',1.03,.98),
  'w1':('af_kore:.75 hf_alpha:.25',.96,1),'w2':('af_heart:.75 hf_beta:.25',.97,.98),'w3':('bf_emma:.75 hf_alpha:.25',.93,.94),'w4':('af_sarah:.75 hf_beta:.25',1,1.04),'k1':('af_sky:.6 am_puck:.4',1,1.27),'k2':('af_bella:.6 af_sky:.4',.98,1.2),
  'kishan':('am_onyx:.5 hm_omega:.5',.88,.95),'rukhsana':('af_nicole:.2 af_kore:.55 hf_alpha:.25',.88,.93),'meher':('af_sky:.7 af_bella:.3',1,1.2),'yusuf':('bm_lewis:.55 hm_psi:.45',.86,.95),'imran':('am_liam:.6 hm_psi:.4',1,1.02),'devi':('bm_daniel:.55 hm_omega:.45',.86,.89),
- 'aarti':('bf_isabella:.8 hf_beta:.2',.96,1),'nalini':('bf_emma:.55 af_heart:.3 hf_alpha:.15',.88,.91),'gopal':('bm_fable:.6 hm_omega:.4',.92,.93),'savitri':('af_alloy:.7 hf_beta:.3',.9,.92),'harish':('am_echo:.6 hm_psi:.4',1.06,1.03),'bhola':('am_adam:.5 hm_omega:.5',.88,.93)}
+ 'aarti':('bf_isabella:.8 hf_beta:.2',.96,1),'nalini':('bf_emma:.55 af_heart:.3 hf_alpha:.15',.88,.91),'gopal':('bm_fable:.6 hm_omega:.4',.92,.93),'savitri':('af_alloy:.7 hf_beta:.3',.9,.92),'harish':('am_echo:.6 hm_psi:.4',1.06,1.03),'bunty':('am_onyx:.35 am_fenrir:.25 hm_omega:.4',.98,.9),'monty':('am_puck:.45 hm_psi:.55',1.08,1.08),'bhola':('am_adam:.5 hm_omega:.5',.88,.93)}
 def key(t):
     h=2166136261
     for c in t: h=((h^ord(c))*16777619)&0xffffffff

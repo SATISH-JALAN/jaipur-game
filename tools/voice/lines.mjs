@@ -7,4 +7,5 @@ add(places.map(p=>L.RIDE(p)),A);for(const[n,s]of fests)add([L.SOON(n,1),L.SOON(n
 const women=['flower seller','lac worker','puppet-show singer','potter','school teacher','bank clerk','grandmother of six','tailor','nurse','college student','block-print designer','receptionist','reporter','gem sorter'];for(const[j,t]of Object.entries(L.JOBTALK))add(t,women.includes(j)?W:M);
 add([L.COP,L.COPHI,L.COPSTOP,L.CHASE,L.DESK,L.DESKCALM],M);add(L.NURSE,['w2']);add([L.KID,L.KIDHI,L.HIT,L.DODGE,L.OUCH,L.HOLIYOU,L.HOLIHIT,L.THANKS,L.HORN,Object.values(L.FEST)],K);
 for(const c of cast({x:0,y:0,z:0})){for(const s of c.said){add(s[1],[c.id]);add(`${s[1]} ${c.after}`,[])}add(c.after,[c.id])}add(LETTER,['yusuf']);add(ENDING,['kishan']);
+const st=readFileSync(new URL('../../src/game/missions.js',import.meta.url),'utf8');const q=st.slice(st.indexOf('STORY=['),st.indexOf('export function makeMissions')),told=[...q.matchAll(/\['(\w+)','([^']+)'\]/g)];if(told.length<30)throw Error('story moved');for(const m of told)add(m[2],[m[1]]);
 process.stdout.write(JSON.stringify([...out.values()]));

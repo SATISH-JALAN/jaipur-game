@@ -1,1 +1,1 @@
-{"name":"jaipur-living-city","private":true,"type":"module","scripts":{"start":"node server.mjs"},"dependencies":{"@dimforge/rapier3d-compat":"0.21.0","three":"^0.188.0"}}
+{"name":"jaipur-living-city","private":true,"type":"module","scripts":{"start":"node server.mjs","build":"node tools/build.mjs"},"dependencies":{"@dimforge/rapier3d-compat":"0.21.0","three":"^0.188.0"}}

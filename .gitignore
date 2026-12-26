@@ -1,0 +1,12 @@
+node_modules/
+__pycache__/
+*.pyc
+
+# Older versions kept on this computer
+.backup-*/
+
+# Too large for GitHub
+video/
+
+# For study only, not to be published
+references/

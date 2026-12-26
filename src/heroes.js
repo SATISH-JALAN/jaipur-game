@@ -24,6 +24,7 @@ export function acts(G,J,o,w,body){const ease={},R=(n,x=0,y=0,z=0)=>{ease[n]=[x,
   else if(act==='swim'){const r=t*2.6;lean=1.25;R('armL',-1.6+Math.sin(r)*.9,0,.5);R('armR',-1.6+Math.sin(r)*.9,0,-.5);R('foreL',-.4);R('foreR',-.4);R('legL',Math.sin(t*6)*.3+.9);R('legR',-Math.sin(t*6)*.3+.9);R('head',-1,0,0)}
   else if(act==='punch'){R('armR',-1.55,0,.12);R('foreR',-.08);R('armL',-.7,0,.05);R('foreL',-1.7);lean=.16}
   else if(act==='down'){R('armL',-.3,0,.9);R('armR',-.3,0,-.9);R('head',-.2,.4,0);R('legL',-.3);R('shinL',.5)}
+  else if(act==='cruise'){drop=w?.46:.49;R('legL',-1.5,.09);R('legR',-1.5,-.09);R('shinL',.42);R('shinR',.42);R('armL',-1.05,0,-.02);R('armR',-1.05,0,.02);R('foreL',-.4);R('foreR',-.4);R('head',.06,0,0)}
   else if(act==='drive'){drop=w?.44:.47;R('legL',-1.42,.1);R('legR',-1.42,-.1);R('shinL',1.25);R('shinR',1.25);const u=(o.turn||0)*.35;R('armL',-1.02-u,0,-.02);R('armR',-1.02+u,0,.02);R('foreL',-.42);R('foreR',-.42);R('head',-.02,(o.turn||0)*.35,0)}
   else if(act==='pour'){const c=(t*.22)%1,u=c<.6?1:0;R('armR',u?-1.5-.1*s:-.7,0,-.3);R('foreR',u?-.35:-.7);R('armL',-.62,0,.1);R('foreL',-.95);R('head',.28,u?.12:-.25,0)}
   else if(act==='work'){R('armL',-.62+.12*Math.sin(t*3.1),0,-.12);R('armR',-.62+.14*Math.sin(t*3.1+2),0,.12);R('foreL',-1.1+.16*Math.sin(t*4.2));R('foreR',-1.1+.18*Math.sin(t*3.7));R('head',.42,.12*s,0);lean=.12}

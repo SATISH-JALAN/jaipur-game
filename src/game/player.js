@@ -8,7 +8,7 @@ import {person} from '../heroes.js';
 import {mesh,lerp,clamp} from '../util.js';
 const V=THREE.Vector3,R=.27,HH=.58,CY=HH+R,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const LOOKS={arjun:{name:'Arjun',look:{skin:'#9a6340',tache:'#17110e',hair:'#14100e',top:{c:'#3f6f8c',m:'#dbe8ec',p:'buti'},bottom:{c:'#e8dfcb'},long:-.14,half:1,h:1.02}},diya:{name:'Diya',look:{woman:1,skin:'#a87049',bindi:1,top:{c:'#1f6b57',m:'#f0c14a'},bottom:{c:'#c0392b',m:'#f0c14a',b:'#1f3f6b'},bangles:['#d8342a','#f0c14a'],h:.98}}};
-const cache={};const model=m=>{if(cache[m])return cache[m];const[k,a]=MODELS[m]||[m,[]];const p=parts(k,a);const W={};return cache[m]={kind:k,...p,wheel:([x,z,r,t,rim])=>W[[r,t,rim,Math.sign(z)]]??=wheelGeo(r,t,rim,Math.sign(z)||0)}};
+const cache={};const model=m=>{if(cache[m])return cache[m];const[k,a]=MODELS[m]||[m,[]];const p=parts(k,a);const W={};return cache[m]={kind:k,body:p.body,wheels:p.wheels,parked:p.parked,get manned(){return p.manned},wheel:([x,z,r,t,rim])=>W[[r,t,rim,Math.sign(z)]]??=wheelGeo(r,t,rim,Math.sign(z)||0)}};
 /** A vehicle moved by hand, for the Well of Death: no physics, wheels still turn. */
 export function ghost(scene,m){const d=model(m),g=new THREE.Group(),W=[];g.add(mesh(d.body,GLOSS));for(const q of d.wheels){const[x,z,r]=q,o=mesh(d.wheel(q),GLOSS);o.position.set(x,r,z);g.add(o);W.push([o,r])}scene.add(g);return{g,set(p,q,v,dt){g.position.copy(p);g.quaternion.copy(q);for(const[o,r]of W)o.rotation.z-=v/r*dt},gone(){scene.remove(g)}}}
 /** You can be seen in these. */
@@ -21,7 +21,9 @@ export function liveCar(scene,P,m,x,y,z,ry){const d=model(m),car=makeCar(P,d.kin
  // each drawn wheel follows the nearest wheel of the physics
  for(const w of W)w.u=car.W.reduce((m,u)=>Math.hypot(u.x-w.s.position.x,u.z-w.s.position.z)<Math.hypot(m.x-w.s.position.x,m.z-w.s.position.z)?u:m);
  const L=Object.assign(car,{m,group:g,lean,bodyMesh:b,pos:new V(x,y,z),yaw:ry,draw(dt){stop.value=lerp(stop.value,car.braking&&Math.abs(car.speed)>.4||car.in.park?1:0,Math.min(1,dt*14));g.position.lerpVectors(a.p,c.p,P.alpha);g.quaternion.slerpQuaternions(a.q,c.q,P.alpha);g.position.add(off.set(0,-car.S.cy,0).applyQuaternion(g.quaternion));for(const w of W){w.w.rotation.z=-w.u.a;w.dy=lerp(w.dy||0,clamp(w.u.comp-w.u.x0,-.09,.13),Math.min(1,dt*26));w.s.position.y=w.y+w.dy;if(w.front)w.s.rotation.y=car.steer}
-   L.pos.copy(g.position);const f=car.dir();L.yaw=Math.atan2(-f.z,f.x)},
+   L.pos.copy(g.position);const man=!L.driven&&(L.rid||L.crew>0);if(man!==!!L.isMan){L.isMan=man;b.geometry=man?d.manned:d.body}const f=car.dir();L.yaw=Math.atan2(-f.z,f.x)},
+  /** Somebody else sits at the wheel. */
+  riders(v){this.rid=v},
   remove(){if(this.off)return;this.off=true;P.steps.delete(grab);scene.remove(g);skin.dispose();car.free()}});return L}
 export function makePlayer({scene,cam,P,bodies,inp,start,who='arjun',wear={},lake}){
  const w=P.w,body=w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(start.x,start.y+CY,start.z)),col=w.createCollider(RAPIER.ColliderDesc.capsule(HH,R).setCollisionGroups(groups(G.PLAYER,G.WORLD|G.CAR|G.PROP|G.ACTOR)),body),cc=w.createCharacterController(.02);cc.enableAutostep(.34,.12,false);cc.enableSnapToGround(.35);cc.setMaxSlopeClimbAngle(.85);cc.setMinSlopeSlideAngle(1);cc.setApplyImpulsesToDynamicBodies(true);cc.setCharacterMass(70);
@@ -58,14 +60,14 @@ export function makePlayer({scene,cam,P,bodies,inp,start,who='arjun',wear={},lak
   if(Y.ground&&!Y.swim&&(safeT+=dt)>1.5){safeT=0;Y.safe={x:p.x,y:p.y-CY,z:p.z}}
   if(p.y<-12||!Number.isFinite(p.x+p.y+p.z)){Y.fell++;Y.put(Y.safe.x,Y.safe.y+.3,Y.safe.z);return}
   body.setNextKinematicTranslation(p)};P.steps.add(walkStep);
- Y.enter=car=>{Y.car=car;col.setEnabled(false);car.in.park=0;const f=car.dir();Y.yaw=Math.atan2(-f.x,-f.z);Y.pitch=.2};
+ Y.enter=car=>{Y.car=car;car.driven=true;col.setEnabled(false);car.in.park=0;const f=car.dir();Y.yaw=Math.atan2(-f.x,-f.z);Y.pitch=.2};
  /** Step out on whichever side is free. */
  Y.exit=()=>{const c=Y.car;if(!c)return true;const f=c.dir(),l=Math.hypot(f.x,f.z)||1,fx=f.x/l,fz=f.z/l,E=c.S.exit;for(const[s,b]of[[-1,0],[1,0],[-1,-.8],[1,-.8],[0,-c.S.half[0]-.7],[0,c.S.half[0]+.8]]){const x=c.pos.x-fz*s*E+fx*b,z=c.pos.z+fx*s*E+fz*b,y=P.ground(x,c.pos.y+1.6,z,4);if(y===null||Math.abs(y-c.pos.y)>1.1)continue;const dx=x-c.pos.x,dz=z-c.pos.z,d=Math.hypot(dx,dz);if(P.ray({x:c.pos.x,y:c.pos.y+1,z:c.pos.z},{x:dx/d,y:0,z:dz/d},d+R)!==null)continue;col.setEnabled(true);Y.car=null;c.in.go=c.in.turn=0;c.in.park=1;Y.put(x,y+.02,z,Math.atan2(fx,fz));Y.vx=Y.vz=0;return true}return false};
  let cd=4,shake=0,cf=38;Y.bump=v=>shake=Math.max(shake,v);const seat=new V(),head=new V();const SIT=new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI/2); // vehicles face +x, people face +z
  
  Y.update=(dt,T)=>{const A=P.alpha,g=Y.g;
   if(Y.rag){const R=Y.rag;if(R.state==='fall'){R.read();if(R.impact>2.5){Y.events.push(['hit',R.impact]);R.impact=0}Y.downT-=dt;const c=R.at();if(c.y<-12)upAgain(),Y.put(Y.safe.x,Y.safe.y+.3,Y.safe.z);else{Y.pos.set(c.x,c.y-.35,c.z);if(!Y.hold&&(Y.downT<0&&R.still>.3||Y.downT<-5))R.stand()}}else{Y.pos.set(R.to.x,lerp(Y.pos.y,R.to.y,Math.min(1,dt*3)),R.to.z);if(R.lift(dt))upAgain()}g.visible=true;if(Y.rag){g.limp(Y.rag);p.x=q.x=Y.pos.x;p.y=q.y=Y.pos.y+CY;p.z=q.z=Y.pos.z}Y.act='down'}
-  else if(Y.car){const c=Y.car;c.in.go=Y.frozen?0:inp.y;c.in.turn=Y.frozen?0:-inp.x;c.in.hand=inp.jump0?1:0;c.in.park=Y.frozen?1:0;const S=c.S;seat.set(...S.seat);c.lean.localToWorld(seat);g.position.copy(seat);const f=c.dir();g.quaternion.setFromRotationMatrix(c.lean.matrixWorld).multiply(SIT);g.visible=OPEN.includes(c.kind);g.pose('drive',T,dt,0);Y.pos.copy(c.pos);Y.act='drive'}
+  else if(Y.car){const c=Y.car;c.in.go=Y.frozen?0:inp.y;c.in.turn=Y.frozen?0:-inp.x;c.in.hand=inp.jump0?1:0;c.in.park=Y.frozen?1:0;const S=c.S;seat.set(...S.seat);c.lean.localToWorld(seat);g.position.copy(seat);const f=c.dir();g.quaternion.setFromRotationMatrix(c.lean.matrixWorld).multiply(SIT);g.visible=true;g.pose(c.kind==='rani'||c.kind==='car'?'cruise':'drive',T,dt,0);Y.pos.copy(c.pos);Y.act='drive'}
   else if(Y.hidden){Y.act='drive'}
   else{Y.pos.set(lerp(q.x,p.x,A),lerp(q.y,p.y,A)-CY,lerp(q.z,p.z,A));if(!mantle&&Math.abs(q.x-p.x)>3)Y.pos.set(p.x,p.y-CY,p.z);g.visible=true;const v=Y.speed;Y.down=Math.max(0,Y.down-dt);Y.punch=Math.max(0,Y.punch-dt);let act='easy',wk=0;if(Y.down>0)act='down';else if(Y.punch>0)act='punch';else if(Y.swim)act='swim';else if(mantle||Y.air>.12)act='jump';else if(v>.25){Y.walk+=v*dt;wk=Y.walk;act=v>3?'run':'walk'}else act=Y.busy||'easy';Y.act=act;g.position.copy(Y.pos);if(Y.swim)g.position.y=-.5-.95+.05*Math.sin(T*2);const fl=Y.down>0?Math.min(1,(1.6-Math.min(1.6,Y.down))*4+.2)*Math.min(1,Y.down*2):0;g.rotation.set(-1.45*fl,Y.ry,0,'YXZ');if(fl)g.position.y+=.12*fl;
    // lean into a sprint, back when braking, and sink on landing

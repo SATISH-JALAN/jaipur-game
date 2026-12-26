@@ -1,0 +1,12 @@
+// Measures how the vehicles drive on a flat test yard and compares them with the targets. node tools/check-physics.mjs
+import {makeWorld} from '../src/game/phys.js';import {makeCar,SPEC} from '../src/game/drive.js';
+let bad=0;const say=(n,v,lo,hi,u='')=>{const ok=v>=lo&&v<=hi;if(!ok)bad++;console.log(`${ok?'ok ':'BAD'} ${n}: ${v.toFixed(2)}${u} (want ${lo} to ${hi})`)};
+const run=(P,s,f)=>{for(let i=0;i<s*60;i++){f?.(i/60);P.update(1/60+1e-9)}};
+for(const kind of Object.keys(SPEC)){const S=SPEC[kind],P=await makeWorld();P.box(-3000,3000,-1,0,-600,600);const c=makeCar(P,kind,0,.1,0),p=()=>c.b.translation();run(P,1.5);
+ console.log('\n'+S.name);say('rest height off by',p().y-S.cy,-.12,.12,' m');const x0=p().x;c.in.go=1;let t30=0;run(P,40,t=>{if(!t30&&c.speed*3.6>Math.min(30,S.top*.6))t30=t});say('top speed',c.speed*3.6,S.top*.8,S.top*1.05,' km/h');say(`0 to ${Math.min(30,S.top*.6).toFixed(0)} km/h`,t30||99,.8,7,' s');say('drifts sideways',Math.abs(p().z),0,3,' m');
+ const d=makeCar(P,kind,-500,.1,200);run(P,1);d.in.go=1;run(P,20,()=>{d.in.go=d.speed*3.6>30?0:1});const a=d.b.translation().x;d.in.go=-1;let stop=0;for(let i=0;i<600&&!stop;i++){d.in.go=d.speed>.5?-1:0;P.update(1/60+1e-9);if(d.speed<=.5)stop=d.b.translation().x-a}say('stops from 30 km/h in',stop||99,2.5,11,' m');
+ const e=makeCar(P,kind,0,.1,-200);run(P,1);let X=[1e9,-1e9,1e9,-1e9],mu=1;e.in.turn=1;run(P,30,t=>{e.in.go=e.speed*3.6>9?0:.7;if(t>6){const q=e.b.translation();X=[Math.min(X[0],q.x),Math.max(X[1],q.x),Math.min(X[2],q.z),Math.max(X[3],q.z)]}});say('turning radius',(X[1]-X[0]+X[3]-X[2])/4,kind==='jeep'||kind==='car'?3.2:1.4,kind==='jeep'||kind==='car'?6.5:4.2,' m');
+ const f=makeCar(P,kind,0,.1,300);run(P,1);run(P,14,t=>{f.in.go=1;f.in.turn=t>8?1:0;mu=Math.min(mu,f.up)});say('stays upright in a hard turn (1 = level)',mu,.8,1.01);const h=makeCar(P,kind,-300,.1,0);run(P,1);run(P,2,()=>{h.in.go=1;h.in.turn=.5});say('turn +1 goes left (metres to the left)',-h.b.translation().z,.3,60,' m')}
+// the same run must give the same result at 30 and at 60 frames a second
+const at=async fps=>{const P=await makeWorld();P.box(-3000,3000,-1,0,-600,600);const c=makeCar(P,'auto',0,.1,0);for(let i=0;i<fps*6;i++){c.in.go=1;P.update(1/fps+1e-9)}return c.b.translation().x};const a=await at(30),b=await at(60);console.log();say('30 and 60 fps differ by',Math.abs(a-b),0,.4,' m');
+console.log(bad?`\n${bad} outside target`:'\nall within target');process.exit(bad?1:0);

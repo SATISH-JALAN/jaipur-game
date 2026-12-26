@@ -73,13 +73,23 @@ function thin(g,a,b){const s=97,r=43,p=g.attributes.position,c=g.attributes.colo
 // ---- poses: right [shoulder forward, elbow, turn in, out], then left
 export const POSE={easy:0,clasp:1,behind:2,photo:3,talk:4,hip:5,call:6,fold:7,kite:8,point:9,text:10};
 const PT=[[.04,.3,.25,.09],[.06,.24,.2,.08], [.34,1.12,.95,.05],[.34,1.12,.95,.05], [-.62,.5,1.35,.12],[-.62,.5,1.35,.12], [1.0,1.15,.42,.02],[1.0,1.15,.42,.02], [.3,1.45,.15,.12],[.1,.5,.3,.08], [.05,.3,.2,.08],[-.4,1.35,1.0,.62], [.62,2.2,-.12,.3],[.05,.3,.2,.08], [.42,1.62,1.2,.1],[.34,1.5,1.2,.1], [2.15,.75,-.05,.06],[1.45,1.1,.05,.08], [1.5,.12,.0,.1],[.05,.3,.2,.08], [.42,1.62,.62,.05],[.05,.35,.25,.08]].map(a=>new THREE.Vector4(...a));
-const RIG=`attribute vec4 rig,cA,cB,cC,gait;uniform float uT;uniform vec4 uPose[22];uniform vec3 uHair[8];uniform highp sampler2D uTab;varying vec2 vCU;varying vec4 vPat;varying vec3 vHP;varying vec3 vPt;
+/** Joint turns for up to six falling people, filled in by the game. */
+export const RAG=Array.from({length:54},()=>new THREE.Vector4(0,0,0,1));
+const RIG=`attribute vec4 rig,cA,cB,cC,gait;uniform float uT;uniform vec4 uPose[22],uRag[54];uniform vec3 uHair[8];uniform highp sampler2D uTab;varying vec2 vCU;varying vec4 vPat;varying vec3 vHP;varying vec3 vPt;
 mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,-s,0.,s,c);}mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
+vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+// a falling body: the physics gives nine turns (head, arms, legs), each measured from the chest
+void limb(inout vec3 p,inout vec3 n,vec4 a,vec4 b,vec3 o,float len,float w){vec3 v=p-o,e=vec3(0.,-len,0.);p=o+mix(qr(a,v),qr(a,e)+qr(b,v-e),w);n=normalize(mix(qr(a,n),qr(b,n),w));}
 void act(inout vec3 p,inout vec3 n){float id=rig.x,sw=rig.y,pk=gait.w,face=mod(pk,8.),pose=mod(floor(pk/8.),16.),opt=floor(pk/128.),ph=uT*gait.y+gait.x,go=max(gait.z,0.),kid=step(length(instanceMatrix[1].xyz),.83);
  bool hd=(id>3.5&&id<4.5)||(id>5.5&&id<7.2);
  if(hd){ivec2 q=ivec2(int(rig.w+.5),int(face+.5)*2);vec4 h=texelFetch(uTab,q,0);p=h.xyz;n=texelFetch(uTab,q+ivec2(0,1),0).xyz;vHP=p;vPt.z=h.w;if(id>6.5){float w=step(sw,0.),l=abs(sw),part=exp(-pow(p.x/.006,2.))*step(0.,p.z);p+=n*(w>.5?mix(-.001,.0125*smoothstep(.2,.7,h.w)*(1.-.6*part),l):mix(-.001,.0145*smoothstep(.15,.75,h.w)*(.75+.5*smoothstep(.12,.22,p.y)),l));}p.y+=${CH};}
  else if(rig.w>.5&&mod(floor(opt/exp2(rig.w-1.)),2.)<.5){p=vec3(0.,.4,0.);n=vec3(0.,1.,0.);return;}
  float neck=(id>2.9&&id<3.3)||hd||(id>7.2&&id<7.8)||(id>7.9&&p.y>1.5)?smoothstep(1.36,1.5,p.y):0.;
+ if(gait.z<-9.5){int R=int(-gait.z-9.5)*9;float s=sign(sw);
+  if(neck>0.&&sw==0.||hd){float k=hd||id>7.2&&id<7.8?max(neck,step(6.5,id)*.6):neck;if(kid>.5)p=mix(p,vec3(0.,1.42,.0)+(p-vec3(0.,1.42,.0))*1.24,k);vec4 q=normalize(mix(vec4(0.,0.,0.,1.),uRag[R],k));vec3 c=vec3(0.,1.47,-.005);p=c+qr(q,p-c);n=qr(q,n);}
+  if(sw!=0.&&!hd){if(rig.z>1.){int A=R+(s>0.?1:3);vec3 o=vec3(s*(rig.z-1.),1.32,0.);limb(p,n,uRag[A],uRag[A+1],o,.275,smoothstep(-.225,-.325,p.y-o.y));}else{int A=R+(s>0.?5:7);vec3 o=vec3(s*.08,rig.z,0.);limb(p,n,uRag[A],uRag[A+1],o,.42,smoothstep(-.35,-.49,p.y-o.y));}}
+  else if(!hd&&p.y<.95){float side=smoothstep(-.13,.13,p.x),k=smoothstep(.95,.7,p.y);vec3 a=p,b=p,na=n,nb=n;float w=smoothstep(.56,.4,p.y);limb(a,na,uRag[R+5],uRag[R+6],vec3(.08,.9,0.),.42,w);limb(b,nb,uRag[R+7],uRag[R+8],vec3(-.08,.9,0.),.42,w);p=mix(p,mix(b,a,side),k);n=normalize(mix(n,mix(nb,na,side),k));}
+  return;}
  if(neck>0.&&sw==0.||hd){float k=hd||id>7.2&&id<7.8?max(neck,step(6.5,id)*.6):neck;if(kid>.5)p=mix(p,vec3(0.,1.42,.0)+(p-vec3(0.,1.42,.0))*1.24,k);
   vec3 c=vec3(0.,1.47,-.005);float idle=1.-go*.75;mat3 m=ry(k*idle*(.42*sin(uT*.23+gait.x*3.)*smoothstep(.1,.6,abs(sin(uT*.11+gait.x)))+(pose==4.?.12*sin(uT*.9+gait.x):0.)))*rx(-k*((pose==10.?.42:0.)+(pose==8.?-.38:0.)+(pose==3.?-.12:0.)+.035*sin(uT*.6+gait.x)));p=c+m*(p-c);n=m*n;}
  if(sw!=0.&&!hd){float s=sign(sw);if(rig.z>1.){vec4 a=uPose[int(pose+.5)*2+(s>0.?1:0)];float busy=step(.5,pose);
@@ -99,7 +109,7 @@ function swatches(){const N=512,d=new Uint8Array(N*N*SW.length),c=document.creat
   else PATTERNS[k](g,1024,1024,'#ffffff','#000000',r);const p=g.getImageData(0,0,N,N).data;for(let i=0;i<N*N;i++)d[l*N*N+i]=p[i*4]});
  const t=new THREE.DataArrayTexture(d,N,N,SW.length);t.format=THREE.RedFormat;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t}
 export function figMat(){
- const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,side:THREE.DoubleSide}),B=new THREE.Color(D.m.skin),time={value:0},U={uT:time,uPose:{value:PT},uHair:{value:D.hair},uTab:{value:D.table}},F={uFace:{value:D.face},uSkin:{value:B},uSw:{value:swatches()},uWv:{value:weave()}};m.uniforms_={time};
+ const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,side:THREE.DoubleSide}),B=new THREE.Color(D.m.skin),time={value:0},U={uT:time,uPose:{value:PT},uRag:{value:RAG},uHair:{value:D.hair},uTab:{value:D.table}},F={uFace:{value:D.face},uSkin:{value:B},uSw:{value:swatches()},uWv:{value:weave()}};m.uniforms_={time};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,F);
   s.vertexShader=RIG+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=normal,PP=position;vHP=vec3(0.);vPt=vec3(rig.x,rig.y,0.);act(PP,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=PP;')
   .replace('#include <color_vertex>',`#include <color_vertex>
@@ -129,8 +139,8 @@ export function figMat(){
   .replace('#include <opaque_fragment>','{float id=vPt.x,rim=1.-saturate(dot(normal,normalize(vViewPosition)));if(id>3.5&&id<5.5)outgoingLight+=totalDiffuse*vec3(1.,.72,.6)*rim*rim*.45;else if(id>.5&&id<3.5)outgoingLight+=totalDiffuse*rim*rim*rim*.7;}\n#include <opaque_fragment>');
   // each face owns one tile of the sheet
   s.vertexShader=s.vertexShader.replace('varying vec2 vCU;','varying vec2 vCU;varying vec2 vFU;').replace('vCU=uv;','vCU=uv;vFU=vec2((clamp(uv.x,.004,.996)+mod(face,4.))*.25,(clamp(uv.y,.002,.998)+1.-floor(face/4.))*.5);');s.fragmentShader='varying vec2 vFU;\n'+s.fragmentShader.replace('float f=vPat.w;','diffuseColor.rgb*=texture2D(uFace,vFU).rgb/uSkin;')};
- m.customProgramCacheKey=()=>'crowd2';
- const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});d.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=RIG+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,NN=vec3(0.,1.,0.);act(transformed,NN);')};d.customProgramCacheKey=()=>'crowdDepth2';m.userData.depth=d;return m}
+ m.customProgramCacheKey=()=>'crowd3';
+ const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});d.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=RIG+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,NN=vec3(0.,1.,0.);act(transformed,NN);')};d.customProgramCacheKey=()=>'crowdDepth3';m.userData.depth=d;return m}
 const made={};
 /** Each outfit is built once; every district gets its own light copy that shares the same vertices. */
 export const figure=(type,isFar)=>{const k=type+isFar;if(!made[k]){far=isFar;made[k]=FIG[type]();far=false}const g=new THREE.BufferGeometry(),b=made[k];for(const n in b.attributes)g.setAttribute(n,b.attributes[n]);if(b.index)g.setIndex(b.index);return g};

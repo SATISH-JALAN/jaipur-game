@@ -2,23 +2,27 @@
 import * as THREE from 'three';
 import {RAPIER,G,groups,RAY,DT} from './phys.js';
 import {makeCar,SPEC} from './drive.js';
-import {parts,wheelGeo,GLOSS} from '../vehicles.js';
+import {parts,wheelGeo,GLOSS,gloss} from '../vehicles.js';
 import {MODELS} from '../traffic.js';
 import {person} from '../heroes.js';
 import {mesh,lerp,clamp} from '../util.js';
 const V=THREE.Vector3,R=.27,HH=.58,CY=HH+R,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const LOOKS={arjun:{name:'Arjun',look:{skin:'#9a6340',tache:'#17110e',hair:'#14100e',top:{c:'#3f6f8c',m:'#dbe8ec',p:'buti'},bottom:{c:'#e8dfcb'},long:-.14,half:1,h:1.02}},diya:{name:'Diya',look:{woman:1,skin:'#a87049',bindi:1,top:{c:'#1f6b57',m:'#f0c14a'},bottom:{c:'#c0392b',m:'#f0c14a',b:'#1f3f6b'},bangles:['#d8342a','#f0c14a'],h:.98}}};
-const cache={};const model=m=>{if(cache[m])return cache[m];const[k,a]=MODELS[m]||[m,[]];const p=parts(k,a);return cache[m]={kind:k,...p,wheel:wheelGeo(p.wheels[0][2])}};
+const cache={};const model=m=>{if(cache[m])return cache[m];const[k,a]=MODELS[m]||[m,[]];const p=parts(k,a);const W={};return cache[m]={kind:k,...p,wheel:([x,z,r,t,rim])=>W[[r,t,rim,Math.sign(z)]]??=wheelGeo(r,t,rim,Math.sign(z)||0)}};
+/** A vehicle moved by hand, for the Well of Death: no physics, wheels still turn. */
+export function ghost(scene,m){const d=model(m),g=new THREE.Group(),W=[];g.add(mesh(d.body,GLOSS));for(const q of d.wheels){const[x,z,r]=q,o=mesh(d.wheel(q),GLOSS);o.position.set(x,r,z);g.add(o);W.push([o,r])}scene.add(g);return{g,set(p,q,v,dt){g.position.copy(p);g.quaternion.copy(q);for(const[o,r]of W)o.rotation.z-=v/r*dt},gone(){scene.remove(g)}}}
+/** You can be seen in these. */
+export const OPEN=['auto','erick','scooter','bullet'];
 /** A vehicle on the street that is not moving under physics yet. */
 export function parkedCar(scene,P,m,x,y,z,ry){const d=model(m),o=mesh(d.parked,GLOSS);o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);const S=SPEC[d.kind],c=P.w.createCollider(RAPIER.ColliderDesc.cuboid(...S.half).setTranslation(x,y+S.cy,z).setRotation({x:0,y:Math.sin(ry/2),z:0,w:Math.cos(ry/2)}).setCollisionGroups(groups(G.WORLD,0xffff)));return{m,kind:d.kind,mesh:o,col:c,x,y,z,ry,gone(){scene.remove(o);P.w.removeCollider(c,false)}}}
 /** A vehicle under full physics, with turning wheels. */
-export function liveCar(scene,P,m,x,y,z,ry){const d=model(m),car=makeCar(P,d.kind,x,y,z,ry),g=new THREE.Group(),b=mesh(d.body,GLOSS),W=[],lean=new THREE.Group();lean.add(b);g.add(lean);for(const[wx,wz,r]of d.wheels){const s=new THREE.Group(),w=mesh(d.wheel,GLOSS);s.position.set(wx,r,wz);s.add(w);lean.add(s);W.push({s,w,r,front:wx>0,y:r})}scene.add(g);
+export function liveCar(scene,P,m,x,y,z,ry){const d=model(m),car=makeCar(P,d.kind,x,y,z,ry),g=new THREE.Group(),stop={value:0},skin=gloss(stop),b=mesh(d.body,skin),W=[],lean=new THREE.Group();lean.add(b);g.add(lean);for(const q of d.wheels){const[wx,wz,r]=q,s=new THREE.Group(),w=mesh(d.wheel(q),GLOSS);s.position.set(wx,r,wz);s.add(w);lean.add(s);W.push({s,w,r,front:wx>0,y:r})}scene.add(g);
  const a={p:new V(),q:new THREE.Quaternion()},c={p:new V(),q:new THREE.Quaternion()},off=new V();const grab=()=>{a.p.copy(c.p);a.q.copy(c.q);const t=car.b.translation(),r=car.b.rotation();c.p.set(t.x,t.y,t.z);c.q.set(r.x,r.y,r.z,r.w)};grab();grab();P.steps.add(grab);
  // each drawn wheel follows the nearest wheel of the physics
  for(const w of W)w.u=car.W.reduce((m,u)=>Math.hypot(u.x-w.s.position.x,u.z-w.s.position.z)<Math.hypot(m.x-w.s.position.x,m.z-w.s.position.z)?u:m);
- const L=Object.assign(car,{m,group:g,lean,bodyMesh:b,pos:new V(x,y,z),yaw:ry,draw(dt){g.position.lerpVectors(a.p,c.p,P.alpha);g.quaternion.slerpQuaternions(a.q,c.q,P.alpha);g.position.add(off.set(0,-car.S.cy,0).applyQuaternion(g.quaternion));for(const w of W){w.w.rotation.z=-w.u.a;w.dy=lerp(w.dy||0,clamp(w.u.comp-w.u.x0,-.09,.13),Math.min(1,dt*26));w.s.position.y=w.y+w.dy;if(w.front)w.s.rotation.y=car.steer}
+ const L=Object.assign(car,{m,group:g,lean,bodyMesh:b,pos:new V(x,y,z),yaw:ry,draw(dt){stop.value=lerp(stop.value,car.braking&&Math.abs(car.speed)>.4||car.in.park?1:0,Math.min(1,dt*14));g.position.lerpVectors(a.p,c.p,P.alpha);g.quaternion.slerpQuaternions(a.q,c.q,P.alpha);g.position.add(off.set(0,-car.S.cy,0).applyQuaternion(g.quaternion));for(const w of W){w.w.rotation.z=-w.u.a;w.dy=lerp(w.dy||0,clamp(w.u.comp-w.u.x0,-.09,.13),Math.min(1,dt*26));w.s.position.y=w.y+w.dy;if(w.front)w.s.rotation.y=car.steer}
    L.pos.copy(g.position);const f=car.dir();L.yaw=Math.atan2(-f.z,f.x)},
-  remove(){P.steps.delete(grab);scene.remove(g);car.free()}});return L}
+  remove(){P.steps.delete(grab);scene.remove(g);skin.dispose();car.free()}});return L}
 export function makePlayer({scene,cam,P,bodies,inp,start,who='arjun',wear={},lake}){
  const w=P.w,body=w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(start.x,start.y+CY,start.z)),col=w.createCollider(RAPIER.ColliderDesc.capsule(HH,R).setCollisionGroups(groups(G.PLAYER,G.WORLD|G.CAR|G.PROP|G.ACTOR)),body),cc=w.createCharacterController(.02);cc.enableAutostep(.34,.12,false);cc.enableSnapToGround(.35);cc.setMaxSlopeClimbAngle(.85);cc.setMinSlopeSlideAngle(1);cc.setApplyImpulsesToDynamicBodies(true);cc.setCharacterMass(70);
  const p={x:start.x,y:start.y+CY,z:start.z},q={...p},ray=new V(),tmp=new V();
@@ -29,7 +33,7 @@ export function makePlayer({scene,cam,P,bodies,inp,start,who='arjun',wear={},lak
  /** Lose your footing: the body goes to the physics until it stops moving. push(h) is the speed at height h. */
  Y.tumble=(push,t=1.2)=>{if(Y.rag||Y.car)return;const R=bodies.fall(Y.pos.x,Y.pos.y+.02,Y.pos.z,Y.ry,LOOKS[Y.who].look.h||1,push,{keep:1});if(!R)return;Y.rag=R;Y.downT=t;Y.down=0;mantle=null;Y.vx=Y.vz=Y.vy=0;col.setEnabled(false);return R};
  const upAgain=()=>{const R=Y.rag;if(!R)return;const t=R.to||{x:R.pos.x,y:R.pos.y,z:R.pos.z,ry:Y.ry};R.end();Y.rag=null;col.setEnabled(!Y.car);if(!Y.car)Y.put(t.x,t.y+.03,t.z);Y.ry=t.ry;Y.g.rotation.set(0,Y.ry,0);Y.air=0;Y.ground=true};Y.upAgain=upAgain;
- const walkStep=dt=>{Object.assign(q,p);if(Y.car||Y.rag)return;
+ const walkStep=dt=>{Object.assign(q,p);if(Y.car||Y.rag||Y.hidden)return;
   if(mantle){mantle.t+=dt/.42;const k=Math.min(1,mantle.t),e=k*k*(3-2*k);p.x=lerp(mantle.a.x,mantle.b.x,Math.max(0,e*1.4-.4));p.y=lerp(mantle.a.y,mantle.b.y,Math.min(1,e*1.5));p.z=lerp(mantle.a.z,mantle.b.z,Math.max(0,e*1.4-.4));if(k>=1)mantle=null;body.setNextKinematicTranslation(p);return}
   const free=!Y.frozen&&!(Y.down>0),ix=free?inp.x:0,iz=free?inp.y:0,m=Math.min(1,Math.hypot(ix,iz)),a=Math.atan2(-ix,iz)+Y.yaw+Math.PI,run=free&&inp.run&&Y.stam>.02&&m>.1;
   // lake: the surface is at -0.5
@@ -59,18 +63,19 @@ export function makePlayer({scene,cam,P,bodies,inp,start,who='arjun',wear={},lak
  
  Y.update=(dt,T)=>{const A=P.alpha,g=Y.g;
   if(Y.rag){const R=Y.rag;if(R.state==='fall'){R.read();if(R.impact>2.5){Y.events.push(['hit',R.impact]);R.impact=0}Y.downT-=dt;const c=R.at();if(c.y<-12)upAgain(),Y.put(Y.safe.x,Y.safe.y+.3,Y.safe.z);else{Y.pos.set(c.x,c.y-.35,c.z);if(!Y.hold&&(Y.downT<0&&R.still>.3||Y.downT<-5))R.stand()}}else{Y.pos.set(R.to.x,lerp(Y.pos.y,R.to.y,Math.min(1,dt*3)),R.to.z);if(R.lift(dt))upAgain()}g.visible=true;if(Y.rag){g.limp(Y.rag);p.x=q.x=Y.pos.x;p.y=q.y=Y.pos.y+CY;p.z=q.z=Y.pos.z}Y.act='down'}
-  else if(Y.car){const c=Y.car;c.in.go=Y.frozen?0:inp.y;c.in.turn=Y.frozen?0:-inp.x;c.in.hand=inp.jump0?1:0;c.in.park=Y.frozen?1:0;const S=c.S;seat.set(...S.seat);c.lean.localToWorld(seat);g.position.copy(seat);const f=c.dir();g.quaternion.setFromRotationMatrix(c.lean.matrixWorld).multiply(SIT);g.visible=c.kind!=='car'&&c.kind!=='jeep';g.pose('drive',T,dt,0);Y.pos.copy(c.pos);Y.act='drive'}
+  else if(Y.car){const c=Y.car;c.in.go=Y.frozen?0:inp.y;c.in.turn=Y.frozen?0:-inp.x;c.in.hand=inp.jump0?1:0;c.in.park=Y.frozen?1:0;const S=c.S;seat.set(...S.seat);c.lean.localToWorld(seat);g.position.copy(seat);const f=c.dir();g.quaternion.setFromRotationMatrix(c.lean.matrixWorld).multiply(SIT);g.visible=OPEN.includes(c.kind);g.pose('drive',T,dt,0);Y.pos.copy(c.pos);Y.act='drive'}
+  else if(Y.hidden){Y.act='drive'}
   else{Y.pos.set(lerp(q.x,p.x,A),lerp(q.y,p.y,A)-CY,lerp(q.z,p.z,A));if(!mantle&&Math.abs(q.x-p.x)>3)Y.pos.set(p.x,p.y-CY,p.z);g.visible=true;const v=Y.speed;Y.down=Math.max(0,Y.down-dt);Y.punch=Math.max(0,Y.punch-dt);let act='easy',wk=0;if(Y.down>0)act='down';else if(Y.punch>0)act='punch';else if(Y.swim)act='swim';else if(mantle||Y.air>.12)act='jump';else if(v>.25){Y.walk+=v*dt;wk=Y.walk;act=v>3?'run':'walk'}else act=Y.busy||'easy';Y.act=act;g.position.copy(Y.pos);if(Y.swim)g.position.y=-.5-.95+.05*Math.sin(T*2);const fl=Y.down>0?Math.min(1,(1.6-Math.min(1.6,Y.down))*4+.2)*Math.min(1,Y.down*2):0;g.rotation.set(-1.45*fl,Y.ry,0,'YXZ');if(fl)g.position.y+=.12*fl;
    // lean into a sprint, back when braking, and sink on landing
    if(!fl&&!Y.swim){const s=Math.sin(Y.ry),c=Math.cos(Y.ry),f=ax*s+az*c,r=ax*c-az*s;g.rotation.x=clamp(f*.016,-.14,.16);g.rotation.z=clamp(-r*.018,-.2,.2)}land=Math.max(0,land-dt*2.8);const sink=Math.sin(Math.min(1,land)*Math.PI*.9)*.14*(act==='jump'?0:1);g.position.y-=sink*.35;Y.sink=sink;g.pose(act,T,dt,wk)}
-  g.live(T,null);
+  if(Y.hidden)return;g.live(T,null);
   // ---- camera
   Y.yaw-=inp.lx;Y.pitch=clamp(Y.pitch+inp.ly,-.55,1.15);inp.lookT=inp.lx||inp.ly?0:(inp.lookT||0)+dt;inp.lx=inp.ly=0;
   if(Y.swing!=null){const k=Math.min(1,dt*5);Y.yaw+=wrap(Y.swing-Y.yaw)*k;Y.pitch=lerp(Y.pitch,.08,k)}
   if(Y.car){const f=Y.car.dir(),back=Math.atan2(-f.x,-f.z);if(inp.lookT>.9&&Math.abs(Y.car.speed)>1.5)Y.yaw+=wrap((Y.car.speed>0?back:back+Math.PI)-Y.yaw)*Math.min(1,dt*2.6),Y.pitch=lerp(Y.pitch,.2,Math.min(1,dt*1.5))}
-  const want=(Y.car?{scooter:4.6,auto:5.6,erick:5.8}[Y.car.kind]||6.6:Y.dist)+(Y.car?Math.abs(Y.car.speed)*.05:Y.swing!=null?-.75:0);head.copy(Y.pos).y+=Y.car?1.75:Y.swim?.9:1.5-(Y.sink||0);if(Y.swim)head.y=.35;const cp=Math.cos(Y.pitch),dx=Math.sin(Y.yaw)*cp,dy=Math.sin(Y.pitch),dz=Math.cos(Y.yaw)*cp;
+  const want=(Y.car?{scooter:4.6,bullet:4.8,auto:5.6,erick:5.8,truck:10.5,bus:12.5,rani:6}[Y.car.kind]||6.6:Y.dist)+(Y.car?Math.abs(Y.car.speed)*.05:Y.swing!=null?-.75:0);head.copy(Y.pos).y+=Y.car?({truck:3,bus:3.2,rani:1.45}[Y.car.kind]||1.75):Y.swim?.9:1.5-(Y.sink||0);if(Y.swim)head.y=.35;const cp=Math.cos(Y.pitch),dx=Math.sin(Y.yaw)*cp,dy=Math.sin(Y.pitch),dz=Math.cos(Y.yaw)*cp;
   // over the shoulder on foot
   if(!Y.car){head.x+=Math.cos(Y.yaw)*.34;head.z-=Math.sin(Y.yaw)*.34}let lim=want;for(const[a,b]of[[0,0],[.22,0],[-.22,0],[0,.2]]){const o={x:head.x+Math.cos(Y.yaw)*a,y:head.y+b,z:head.z-Math.sin(Y.yaw)*a},h=P.ray(o,{x:dx,y:dy,z:dz},want+.25);if(h!==null)lim=Math.min(lim,Math.max(.45,h-.25))}
   cd=lim<cd?lim:lerp(cd,lim,Math.min(1,dt*3.2));shake=Math.max(0,shake-dt*2.4);const s=shake*shake*.16;cam.position.set(head.x+dx*cd+Math.sin(T*61)*s,Math.max(head.y+dy*cd,-.25)+Math.sin(T*73)*s,head.z+dz*cd);const lo=P.ground(cam.position.x,cam.position.y+.5,cam.position.z,.8);if(lo!==null&&cam.position.y<lo+.22)cam.position.y=lo+.22;cam.lookAt(head.x-dx,head.y-dy,head.z-dz);Y.head=head;if(!Y.car&&!Y.rag)g.visible=cd>.8;
-  const fv=(cam.aspect<1?62:54)+(Y.car?Math.min(12,Math.abs(Y.car.speed)*.45):Y.act==='run'?3:0);cf=lerp(cf,fv,Math.min(1,dt*4));if(Math.abs(cam.fov-cf)>.02){cam.fov=cf;cam.updateProjectionMatrix()}};
+  const fv=(cam.aspect<1?62:54)+(Y.car?Math.min(17,Math.abs(Y.car.speed)*.5+Y.car.boost*9):Y.act==='run'?3:0);cf=lerp(cf,fv,Math.min(1,dt*4));if(Math.abs(cam.fov-cf)>.02){cam.fov=cf;cam.updateProjectionMatrix()}};
  Y.remove=()=>{P.steps.delete(walkStep);scene.remove(Y.g)};return Y}

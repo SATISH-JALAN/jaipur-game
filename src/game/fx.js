@@ -14,7 +14,7 @@ export function makeFx(scene,P){
  const Q=90,bits=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.05),new THREE.MeshStandardMaterial({roughness:.25,metalness:.2}),Q),B=[...Array(Q)].map(()=>({t:0})),D=new THREE.Object3D();bits.frustumCulled=false;bits.count=Q;D.scale.setScalar(0);D.updateMatrix();for(let i=0;i<Q;i++){bits.setMatrixAt(i,D.matrix);bits.setColorAt(i,C.set('#cfe3ea'))}scene.add(bits);let bi=0,bl=false;
  const F={puff,
   spark(x,y,z,vx,vz,n){for(let i=0;i<n;i++)puff(x,y,z,vx*.4+rr(-3.4,3.4),rr(.6,4),vz*.4+rr(-3.4,3.4),'#ffb14a',1,.055,.02,rr(.25,.7),{glow:3,grav:9.8,drag:.6})},
-  glass(x,y,z,vx,vz,n,c){for(let i=0;i<n;i++){const k=bi++%Q;Object.assign(B[k],{t:rr(2.5,4),x,y,z,vx:vx*.6+rr(-2.4,2.4),vy:rr(1,3.6),vz:vz*.6+rr(-2.4,2.4),a:rr(0,6),s:rr(.4,1.3)});bits.setColorAt(k,C.set(i%3?'#cfe3ea':c||'#c9a227'))}bits.instanceColor.needsUpdate=true;bl=true},
+  glass(x,y,z,vx,vz,n,c){for(let i=0;i<n;i++){const k=bi++%Q;Object.assign(B[k],{t:rr(2.5,4),x,y,z,vx:vx*.6+rr(-2.4,2.4),vy:rr(1,3.6),vz:vz*.6+rr(-2.4,2.4),a:rr(0,6),s:rr(.4,1.3)});bits.setColorAt(k,C.set(c?(i%4?c:'#d98a5c'):i%3?'#cfe3ea':'#c9a227'))}bits.instanceColor.needsUpdate=true;bl=true},
   dust(x,y,z,n=8,c='#cdb08e',v=1){for(let i=0;i<n;i++){const a=rr(0,6.28);puff(x+Math.cos(a)*.15,y+.05,z+Math.sin(a)*.15,Math.cos(a)*v*rr(.5,1.4),rr(.1,.6),Math.sin(a)*v*rr(.5,1.4),c,.3,.16,.7,rr(.5,1.1))}},
   splash(x,y,z,n=30,v=4){for(let i=0;i<n;i++){const a=rr(0,6.28),k=rr(.3,1);puff(x,y,z,Math.cos(a)*v*k*.7,v*rr(.5,1.1),Math.sin(a)*v*k*.7,'#dbe8ec',.55,.1,.3,rr(.5,1.1),{grav:9.8,drag:.5})}},
   /** Push the metal in where it was hit. at is the direction of the blow in the vehicle's own frame. */

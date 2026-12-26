@@ -67,3 +67,9 @@ Same tools and the same CC0 MakeHuman assets as Arjun and Diya; all scripts are 
 - The twelve: `cast.py` (faces, builds, clothes), `skins12.py`, `b1.py`, `b2.py` (hair), `cloth12.py` (fabric pictures), `b3.py` (cloth is cut and dropped), `export12.py`, `ship12.py`, `marks.py`. Fabrics, hair and beards are made by these scripts.
 - The crowd (`assets/people/street.bin`, `street.json`): `crowd12.py` refits the same garments, arms, hands and shoes to the crowd's shared skeleton. `faces8.py` puts MakeHuman's CC0 skins on the eight crowd faces (`crowd.jpg`).
 - Shop clothes (`*_extra.glb`, `fab_*.jpg`): `extra.py` and `goods.py`.
+
+## How the game stays fast
+- `src/lod.js`: big still meshes are cut into 130 m blocks; people, vehicles and heavy things swap to lighter shapes with distance; shadows are always cast by light shapes.
+- `src/finish.js`: corner shading, air and sun haze, colour, and edge smoothing with sharpening, all after the picture is drawn. By day the colour conversion happens in the same step.
+- `tools/play-check.js`: `cost()` reports speed, `live(a,b)` compares two settings fairly by swapping them every second and a half.
+- Kurtas: `export12.py` makes a `sit` shape for each one, laid over the lap; `src/bodies.js` blends it in as the thighs come up.

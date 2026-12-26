@@ -1,6 +1,6 @@
 // Shared building kit: every bazaar in the city is assembled from these parts, in chunks that cull separately.
 import * as THREE from 'three';
-import {wall,weather,relief} from './surface.js';import {shelf,foliage} from './props.js';
+import {wall,weather,relief} from './surface.js';import {shelf} from './props.js';import {foliage} from './nature.js';
 import {rnd,rr,pick,tint,at,box,cyl,merge,mesh,canvasTex,arch,chhatri,dome,finial} from './util.js';
 export const WH='#f4e4d2',PINKS=['#c9704a','#cf7a5c','#c4664a','#d28767','#bf6a4b'];
 export const CLOTH=['#c21f4a','#e58a13','#1d6a8c','#7a2a86','#e7c33c','#1f7a53','#d94a2b','#f0e2cc','#23346e','#e0588a'];
@@ -60,7 +60,3 @@ export function makeKit(){const shops=shopTex(),shopMat=new THREE.MeshStandardMa
    for(const[l,q,m]of[[bulbs,bg,bulbMat],[pts,sg,strMat],[globes,gg,gloMat]])if(l.length){const o=new THREE.InstancedMesh(q,m,l.length);l.forEach((p,i)=>{o.setMatrixAt(i,M.makeTranslation(...p));if(m===gloMat)o.setColorAt(i,LC.set(PAPER[i*7%5]))});o.computeBoundingSphere();g.add(o)}
    g.position.set(X,0,Z);g.rotation.y=ry;scene.add(g);const c=Math.cos(ry),s=Math.sin(ry),T=(x,z)=>[X+x*c+z*s,Z-x*s+z*c];for(const r of myRoofs){const[x,z]=T(r.x,r.z);roofs.push({...r,x,z,turned:!!ry})}for(const[a,b,d,e,h]of myFoot){const p=T(a,d),q=T(b,e);foot.push([Math.min(p[0],q[0]),Math.max(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[1],q[1]),h])}return g};return C}
  return{chunk,foot,roofs,tiles,night(k){shopMat.emissiveIntensity=.22+k*.85;gateMat.emissiveIntensity=k*.45;bulbMat.color.set('#ffd79a').multiplyScalar(.45+k*3.4);strMat.color.set('#ffc877').multiplyScalar(.35+k*1.7);gloMat.emissiveIntensity=.03+k*1.3}}}
-export function trees(spots,scene){const trim=[],L=[];for(const[x,z,y=0,s=1]of spots){let px=x,py=y,pz=z;const lx=rr(-.35,.35),lz=rr(-.3,.3);for(let i=0;i<4;i++){const nx=x+lx*(i+1)*.3*s,ny=y+(i+1)*.95*s,nz=z+lz*(i+1)*.3*s;limb(trim,[px,py,pz],[nx,ny,nz],(.27-i*.035)*s,(.235-i*.035)*s,9);px=nx;py=ny;pz=nz}
-  for(let k=0;k<8;k++){const a=k*.785+rr(-.3,.3),r=k%2?rr(1.2,1.9):rr(.5,1.1),b=x+Math.cos(a)*r*s,d=z+Math.sin(a)*r*s,c=y+(k%2?rr(4.3,5.3):rr(5.4,6.7))*s;limb(trim,[px,py-.3*s,pz],[b,c,d],.09*s,.03*s,5);const q=rr(1.15,1.6)*s;L.push([b,c,d,q,q*.8,q,34,1.15*s])}}
- foliage(L,scene);scene.add(mesh(merge(trim),wall))}
-function limb(out,a,b,r0,r1,n){const A=new THREE.Vector3(...a),d=new THREE.Vector3(...b).sub(A),l=d.length(),g=new THREE.CylinderGeometry(r1,r0,l,n,1,true).translate(0,l/2,0);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));out.push(tint(g.translate(...a),'#75604c'))}

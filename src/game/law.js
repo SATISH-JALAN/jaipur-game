@@ -1,7 +1,7 @@
 // Crime, witnesses, officers on foot, jeeps and the lock-up.
 import * as THREE from 'three';
 import {tint,mesh,painted,merge,at,box} from '../util.js';
-import {liveCar,parkedCar} from './player.js';import {POSE} from '../crowd.js';import {CIVIC} from '../civic.js';
+import {CHASE} from './lines.js';import {liveCar,parkedCar} from './player.js';import {POSE} from '../crowd.js';import {CIVIC} from '../civic.js';
 export function makeLaw({scene,P,pe,folk,say,sfx,onBust}){
  const cops=pe.actors.filter(a=>a.cop),spare=pe.actors.filter(a=>!a.cop),jeeps=[],blocks=[];let heat=0,seen=0,grab=0,T=0,whistle=0,reported=[],road=0;
  const cg=merge([tint(at(new THREE.CylinderGeometry(.118,.104,.075,16),0,.03,-.005),'#7a2a22'),tint(at(new THREE.CylinderGeometry(.128,.12,.03,16),0,.075,-.005),'#8a3128'),box(.17,.012,.09,'#1b1614',0,-.004,.12),box(.03,.035,.01,'#e3b04b',0,.035,.105)]),caps=new THREE.InstancedMesh(cg,painted,cops.length),M=new THREE.Matrix4(),E=new THREE.Euler();caps.frustumCulled=false;caps.count=0;scene.add(caps);
@@ -22,7 +22,7 @@ export function makeLaw({scene,P,pe,folk,say,sfx,onBust}){
     if(lv>=5&&!blocks.length&&Y.car&&Math.abs(Y.car.speed)>5&&pos.z>10&&pos.z<40&&(road-=dt)<0){const s=Math.sign(Y.car.dir().x)||1,x=pos.x+s*85;if(x>-300&&x<255){road=45;for(const z of pos.z<25?[14,19.5]:[30.5,36])blocks.push(parkedCar(scene,P,'jeep',x,.03,z,Math.PI/2+.25))}}}
    for(const c of chasing){const d=Math.hypot(c.x-pos.x,c.z-pos.z),dy=Math.abs(c.y-pos.y);if(c.busy?.k==='down')continue;if(lv<1||d>75||dy>9){if(d>28||lv<1&&d>12){hide(c);continue}if(lv<1){gait(c,1);go(c,c.x+Math.sin(c.gait[0])*9,c.z+Math.cos(c.gait[0])*9,1.2,dt);continue}}
      const eye=d<42&&P.sees({x:c.x,y:c.y+1.5,z:c.z},head);if(eye){saw=true;c.last=[pos.x,pos.z]}const t=c.last||[pos.x,pos.z];if(d<1.25&&dy<1.4){gait(c,0,POSE.point);face(c,Math.atan2(pos.x-c.x,pos.z-c.z),dt);if(!Y.car||Math.abs(Y.car.speed)<1.2)grab+=dt*1.15}else{gait(c,1.5);if(go(c,t[0],t[1],lv>2?4.75:4.35,dt)&&!eye)c.last=[pos.x+(Math.random()-.5)*24,pos.z+(Math.random()-.5)*24]}
-     if(eye&&d<26&&T>whistle){whistle=T+3+Math.random()*3;sfx('whistle',d);if(Math.random()<.5)say(c,['Stop! Police!','You there! Stop!','Don’t make me run!'][Math.floor(Math.random()*3)])}}
+     if(eye&&d<26&&T>whistle){whistle=T+3+Math.random()*3;sfx('whistle',d);if(Math.random()<.5)say(c,CHASE[Math.floor(Math.random()*(Y.car?4:3))])}}
    for(const j of[...jeeps]){j.draw(dt);const dx=pos.x-j.pos.x,dz=pos.z-j.pos.z,d=Math.hypot(dx,dz);if(d>190||lv<1&&d>45){j.remove();jeeps.splice(jeeps.indexOf(j),1);continue}if(j.flipped>2)j.right();
      const f=j.dir();let e=Math.atan2(-dz,dx)-Math.atan2(-f.z,f.x);e=Math.atan2(Math.sin(e),Math.cos(e));if(d<45&&P.sees({x:j.pos.x,y:j.pos.y+1.8,z:j.pos.z},head))saw=true;const foot=!Y.car;
      if(lv<1){j.in.go=0;j.in.park=1;continue}if(foot&&d<13||!foot&&d<6&&Math.abs(Y.car.speed)<1.5){j.in.go=j.speed>1?-1:0;j.in.park=1;if(j.crew&&Math.abs(j.speed)<1.5){j.crew--;const c=cops.find(c=>c.hide);if(c){show(c,j.pos.x-f.z*1.7*(j.crew?1:-1),j.pos.y,j.pos.z+f.x*1.7*(j.crew?1:-1),0);c.role='chase'}}continue}j.in.park=0;
@@ -33,5 +33,5 @@ export function makeLaw({scene,P,pe,folk,say,sfx,onBust}){
    // officers on their beat
    for(const[i,x,z,a]of[[0,CIVIC.station.x-3,3.1,0],[1,CIVIC.station.x-2.7,-5.9,0]]){const c=cops[i];if(Math.abs(pos.x-x)<70&&pos.y<8){if(c.hide){show(c,x,.17,z,a);c.role='desk'}}else if(c.role==='desk')hide(c)}
    const beat=cops[2];if(lv<1){if(beat.hide){const x=pos.x+(Math.random()>.5?34:-34);if(pos.z>-8&&pos.z<60&&pos.y<2&&Math.abs(x)<112){show(beat,x,.17,9.4,0);beat.role='beat';beat.way=Math.sign(pos.x-x)}}else if(beat.role==='beat'&&!beat.busy){if(Math.abs(beat.x-pos.x)>60||pos.y>8)hide(beat);else{gait(beat,1);go(beat,beat.x+beat.way*4,9.5,1.1,dt);if(Math.abs(beat.x)>112)beat.way*=-1}}}else if(beat.role==='beat')beat.role='chase';
-   let n=0;for(const c of cops)if(!c.hide&&c.on){const s=c.s,b=1.655*s;E.set(c.fall||0,c.ry,0,'YXZ');M.makeRotationFromEuler(E);const u=new THREE.Vector3(0,b,.012).applyMatrix4(M);M.scale(new THREE.Vector3(s,s,s));M.setPosition(c.x+u.x,c.y+u.y,c.z+u.z);caps.setMatrixAt(n++,M)}caps.count=n;caps.visible=n>0;caps.instanceMatrix.needsUpdate=true}};
+   let n=0;for(const c of cops)if(!c.hide&&c.on&&!c.rag){const s=c.s,b=1.655*s;E.set(c.fall||0,c.ry,0,'YXZ');M.makeRotationFromEuler(E);const u=new THREE.Vector3(0,b,.012).applyMatrix4(M);M.scale(new THREE.Vector3(s,s,s));M.setPosition(c.x+u.x,c.y+u.y,c.z+u.z);caps.setMatrixAt(n++,M)}caps.count=n;caps.visible=n>0;caps.instanceMatrix.needsUpdate=true}};
  return L}

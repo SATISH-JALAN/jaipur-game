@@ -1,29 +1,44 @@
 // Crowd, kites, pigeons, sky lanterns and the named characters.
 import * as THREE from 'three';
 import {rnd,rr,pick,tint,at,cyl,box,merge,lerp} from './util.js';
-import {figure,figMat} from './crowd.js';
+import {figure,figMat,POSE} from './crowd.js';
 const CL=['#c21f4a','#e58a13','#1d6a8c','#7a2a86','#e7c33c','#1f7a53','#d94a2b','#e0588a','#2f4aa0','#b8306a'],MEN=['#f2ead9','#dfe6ea','#7e94ad','#c8b48b','#5c6a54','#93453a','#34465e'],DARK=['#2c3140','#4a4037','#efe6d2','#6b6f74'];
 /** list: {x,y,z,ry,s,gait:[phase,rate,amount],a,b,c}; amount < 0 means arms raised to fly a kite.
  *  Near and far versions share one list; each person is written to whichever suits their distance. */
-const NEAR=17;
+const NEAR=12;
 export function crowd(type,list,mat){
- const n=list.length,c=new THREE.Color(),q=k=>{const a=new Float32Array(n*3);list.forEach((p,i)=>k(p,a,i*3));return a},src={cA:q((p,a,i)=>c.set(p.a).toArray(a,i)),cB:q((p,a,i)=>c.set(p.b).toArray(a,i)),cC:q((p,a,i)=>c.set(p.c).toArray(a,i)),gait:q((p,a,i)=>a.set(p.gait,i))};
- const lod=[false,true].map(far=>{const g=figure(type,far);for(const k in src){const t=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,t)}const o=new THREE.InstancedMesh(g,mat,n);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);return o}),g=new THREE.Group();g.add(...lod);const d=new THREE.Object3D(),was=[[],[]];
+ const n=list.length,c=new THREE.Color(),q=k=>{const a=new Float32Array(n*4);list.forEach((p,i)=>k(p,a,i*4));return a},src={cA:q((p,a,i)=>{c.set(p.a).toArray(a,i);a[i+3]=p.pa||0}),cB:q((p,a,i)=>{c.set(p.b).toArray(a,i);a[i+3]=p.pb||0}),cC:q((p,a,i)=>{c.set(p.c).toArray(a,i);a[i+3]=p.pc||0}),gait:q((p,a,i)=>{a.set(p.gait,i);a[i+3]=p.face+8*(p.gait[2]<0?POSE.kite:p.pose||0)+128*(p.opt||0)})};
+ const lod=[false,true].map(far=>{const g=figure(type,far);for(const k in src){const t=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,t)}const o=new THREE.InstancedMesh(g,mat,n);o.customDepthMaterial=mat.userData.depth;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);return o}),g=new THREE.Group();g.add(...lod);const d=new THREE.Object3D(),was=[[],[]];
  g.userData.place=(F,den=1,cam,view)=>{const at=[0,0];
   for(let i=0;i<n;i++){const p=list[i];if((i*.618)%1>den)continue;let r=99;
    if(cam){r=Math.hypot(p.x-cam.x,p.z-cam.z,p.y-cam.y);if(Math.hypot(p.x-cam.x,p.z-cam.z)<2.6&&Math.abs(p.y+1-cam.y)<2.5)continue;if(view&&r>24&&(p.x-cam.x)*view.x+(p.y-cam.y)*view.y+(p.z-cam.z)*view.z<r*.35)continue}
    if(F){const ax=F.b.x-F.a.x,az=F.b.z-F.a.z,q=Math.min(1.08,Math.max(0,((p.x-F.a.x)*ax+(p.z-F.a.z)*az)/(ax*ax+az*az))),e=Math.hypot(p.x-F.a.x-q*ax,p.z-F.a.z-q*az);if(e<.95&&Math.abs(p.y-F.y)<3)continue}
-   const l=r<NEAR?0:1,j=at[l]++,o=lod[l];d.position.set(p.x,p.y,p.z);d.rotation.y=p.ry;d.scale.setScalar(p.s);d.updateMatrix();o.setMatrixAt(j,d.matrix);
-   if(was[l][j]!==i){was[l][j]=i;for(const k in src){const t=o.geometry.attributes[k];for(let e=0;e<3;e++)t.array[j*3+e]=src[k][i*3+e];t.needsUpdate=true}}}
+   const l=r<NEAR&&(!view||r<3||(p.x-cam.x)*view.x+(p.z-cam.z)*view.z>-.5)?0:1,j=at[l]++,o=lod[l];d.position.set(p.x,p.y,p.z);d.rotation.y=p.ry;d.scale.setScalar(p.s);d.updateMatrix();o.setMatrixAt(j,d.matrix);
+   if(was[l][j]!==i){was[l][j]=i;for(const k in src){const t=o.geometry.attributes[k];for(let e=0;e<4;e++)t.array[j*4+e]=src[k][i*4+e];t.needsUpdate=true}}}
   lod.forEach((o,l)=>{o.count=at[l];o.visible=at[l]>0;o.instanceMatrix.needsUpdate=true})};g.userData.place();return g}
-const look=t=>t==='woman'?{a:pick(CL),b:pick(CL),c:pick(CL)}:t==='kurta'?{a:pick(['#f2ead9','#f2ead9','#e6d3a3','#b9cbd6','#d98a4a']),b:'#f0e7d6',c:pick(['#c21f4a','#e58a13','#d94a2b','#e7c33c','#c9306f'])}:{a:pick(MEN),b:pick(DARK),c:'#17110e'};
+// What people wear. Colours come in sets that go together; pattern numbers: 0 plain 1 block print 2 bandhani 3 leheriya 4 stripe 5 brocade 6 check 7 trellis
+const SETS=[['#a3173a','#c2352b','#e39a1c'],['#0f5f63','#174a7a','#d98a1f'],['#6b2368','#b3245e','#e8a628'],['#1c6b46','#c23a22','#f0c04a'],['#d2701a','#8f1d34','#f1b13a'],['#22386f','#7d1f4d','#e06a8c'],['#c9356b','#2f6f5a','#f3d79a'],['#d9b43a','#a02a2a','#3a7a5a'],['#efe3cd','#9c2f3f','#c94f3a'],['#3f7f8f','#f0dcc0','#b8452f'],['#7f8f4a','#5a2a3a','#e2a93a'],['#e0819a','#5b3a7a','#f6e3cf']];
+const OPT={phone:1,studs:2,bun:4,plait:8,vest:16,shawl:32,bag:64,glasses:128},W=['woman','saree','saree','kameez','kameez'],M=['kurta','kurta','shirt','shirt','shirt'],female=t=>t==='woman'||t==='saree'||t==='kameez';
+export const look=(t,o={})=>{const f=female(t),p={face:f?Math.floor(rnd()*4):4+Math.floor(rnd()*4),opt:0,pa:0,pb:0,pc:0};if(o.kid)p.face=f?(rnd()>.5?0:3):4;const old=p.face===2||p.face===6;
+ if(f){const[a,b,c]=[...pick(SETS)].sort(()=>rnd()-.5);Object.assign(p,{a,b,c,opt:OPT.studs|(old||!o.kid&&rnd()>.55?OPT.bun:OPT.plait)});if(t==='woman'){p.pa=pick([0,5,1]);p.pb=pick([1,2,3,7,5]);p.pc=pick([2,2,3,1,0])}else if(t==='saree'){if(old&&rnd()>.5)Object.assign(p,{a:'#8f3a3a',b:'#efe6d3',c:'#a83a3a'});p.pa=pick([0,0,5]);p.pb=pick([1,3,5,7,0,4])}else{p.pa=pick([1,7,2,1,0,4]);p.pb=0;p.pc=pick([0,2,3,0]);if(rnd()>.6)p.b='#f0e6d4'}}
+ else if(t==='kurta'){Object.assign(p,{a:pick(['#f2ead9','#ece2cc','#e6d3a3','#a9c0cf','#d58f52','#b9c7a6','#8f2f3a','#e9b9a0']),b:pick(['#f0e7d6','#e9dcc2','#f2ead9']),c:pick(['#b01e45','#d97b14','#c23f22','#d9ab2c','#a8285c','#2a5a4a','#2f3f6f'])});p.pa=pick([0,0,0,1,4,7]);p.pc=pick([0,0,3,2]);const q=rnd();if(q>.62)p.opt|=OPT.vest;else if(q<.2||old&&q<.45)p.opt|=OPT.shawl;if(old)p.opt|=0}
+ else{Object.assign(p,{a:pick(['#e9edf0','#cfdbe6','#7e94ad','#c4a477','#5c6a54','#8a3b34','#34465e','#d8c9b0','#9a5a6a','#3f6f6a','#b9c4a0','#272b33']),b:pick(['#262b3a','#3c342c','#4f5a6a','#6d6250','#23344f','#2f3f58']),c:pick(['#7a2430','#2c3a55','#4a5a48','#6a4a2c','#30333b'])});p.pa=pick([0,6,4,6,0,1]);const q=rnd();if(q>.68)p.opt|=OPT.vest;else if(q<.24)p.opt|=OPT.bag}
+ if(!o.kid&&rnd()>(old?.4:.82)&&t==='shirt')p.opt|=OPT.glasses;if(o.phone)p.opt|=OPT.phone;if(o.pose)p.pose=o.pose;return p};
 /** Crowds are grouped by district so only the one being looked at is drawn and animated. */
-export function people(scene,roofs,keep,fort){const mat=figMat(),Z=[],fly=[],ty=()=>pick(['woman','woman','kurta','shirt','shirt']),near=(x,z)=>keep.some(([a,b])=>Math.hypot(x-a,z-b)<2.4);
- const zone=(cx,cz,r,fill)=>{const L={woman:[],kurta:[],shirt:[]},walk=[];const add=(t,p)=>{const o={y:.17,s:rr(.94,1.08),ry:0,gait:[rr(0,6),0,0],...look(t),...p};L[t].push(o);return o};
-  const walker=(axis,a,b,lo,hi,y=.17)=>{const d=rnd()>.5?1:-1,v=rr(.8,1.35),along=rr(a,b),across=rr(lo,hi),o=add(ty(),{y,[axis]:along,[axis==='x'?'z':'x']:across,ry:axis==='x'?d*Math.PI/2:d>0?0:Math.PI,gait:[rr(0,6),v*5.4,1]});walk.push(Object.assign(o,{axis,from:a,to:b,v,d}))};
-  const stand=(x0,x1,z0,z1,n,y=.17,face)=>{for(let i=0;i<n;i++){const x=rr(x0,x1),z=rr(z0,z1);if(near(x,z))continue;for(let k=0;k<(rnd()>.55?2:1);k++)add(ty(),{x:x+k*.6,z:z+k*.1,y,ry:face===undefined?rr(-3.1,3.1):face+rr(-.6,.6)})}};fill({add,walker,stand});
+export function people(scene,roofs,keep,fort){const mat=figMat(),Z=[],fly=[],ty=()=>rnd()>.5?pick(W):pick(M),near=(x,z)=>keep.some(([a,b])=>Math.hypot(x-a,z-b)<2.4);
+ const zone=(cx,cz,r,fill)=>{const L={woman:[],saree:[],kameez:[],kurta:[],shirt:[]},walk=[];const add=(t,p,how={})=>{const o={y:.17,s:(female(t)?.955:1.02)*rr(.95,1.05),ry:0,gait:[rr(0,6),0,0],...look(t,how),...p};if(how.kid)o.s=rr(.6,.76);L[t].push(o);return o};
+  const walker=(axis,a,b,lo,hi,y=.17)=>{const d=rnd()>.5?1:-1,v=rr(.8,1.3),along=rr(a,b),across=rr(lo,hi),q=rnd(),go=(t,da,dc,how={})=>{const o=add(t,{y,[axis]:along+da,[axis==='x'?'z':'x']:across+dc,ry:axis==='x'?d*Math.PI/2:d>0?0:Math.PI,gait:[rr(0,6),0,1]},how);o.gait[1]=v*4.6/o.s;walk.push(Object.assign(o,{axis,from:a,to:b,v,d}))};
+   go(ty(),0,0,q>.88?{pose:POSE.call,phone:1}:q>.8?{pose:POSE.text,phone:1}:{});if(q<.3)go(ty(),rr(-.12,.12),.62);else if(q<.42)go(pick(['kameez','shirt']),.1,.5,{kid:1})};
+  // people stand in twos and threes, facing one another, or look at the view, or photograph it
+  const stand=(x0,x1,z0,z1,n,y=.17,face)=>{const at=(x,z,ry,t,how)=>near(x,z)?0:add(t,{x,z,y,ry},how),any=()=>rr(-3.1,3.1);
+   for(let i=0;i<n;i++){const x=rr(x0,x1),z=rr(z0,z1);if(near(x,z))continue;const q=rnd(),f=face===undefined?any():face+rr(-.35,.35);
+    if(q<.4){const a=any(),r=rr(.47,.6),m=rnd()>.72?3:2;for(let k=0;k<m;k++){const b=a+k*6.283/m;at(x+Math.sin(b)*r*(m-1)**.5,z+Math.cos(b)*r*(m-1)**.5,b+Math.PI+rr(-.2,.2),ty(),{pose:k===0?POSE.talk:pick([POSE.fold,POSE.easy,POSE.clasp,POSE.hip,POSE.behind,POSE.talk])})}}
+    else if(q<.55&&face!==undefined){at(x,z,f,pick(['shirt','kameez','shirt']),{pose:POSE.photo,phone:1})}
+    else if(q<.68&&face!==undefined){at(x,z,f+Math.PI,ty(),{pose:POSE.clasp});at(x+.55,z+.04,f+Math.PI-.12,ty(),{pose:pick([POSE.hip,POSE.easy,POSE.clasp])});at(x+.2,z+2.1,f,'shirt',{pose:POSE.photo,phone:1})}
+    else if(q<.8){at(x,z,f,ty(),{pose:POSE.point});at(x+.45,z+.15,f+.1,pick(['kameez','shirt']),{kid:1})}
+    else if(q<.88)at(x,z,any(),ty(),{pose:POSE.text,phone:1});else at(x,z,f,ty(),{pose:pick([POSE.behind,POSE.clasp,POSE.fold,POSE.hip,POSE.easy])})}};fill({add,walker,stand});
   const g=new THREE.Group(),ms=Object.entries(L).filter(([,l])=>l.length).map(([t,l])=>{const m=crowd(t,l,mat);g.add(m);return m});scene.add(g);Z.push({cx,cz,r,g,walk,ms})};
- zone(0,20,190,({walker,stand})=>{for(let i=0;i<95;i++)rnd()>.35?walker('x',-116,116,4.4,6.9):walker('x',-116,116,40.6,43);stand(-11,11,5.2,9.8,46,.17,Math.PI)});
+ zone(0,20,190,({walker,stand})=>{for(let i=0;i<95;i++)rnd()>.35?walker('x',-116,116,4.4,6.9):walker('x',-116,116,40.6,43);stand(-11,11,5.2,9.8,31,.17,Math.PI)});
  zone(0,0,230,({add})=>{for(const r of roofs.filter(r=>!r.far&&!r.turned&&Math.abs(r.x)<112))for(let i=0;i<Math.floor(rr(2,6));i++){const f=rnd()>.45,x=r.x+rr(-.4,.4)*r.w,z=r.z+rr(-2,2);if(near(x,z))continue;const p=add(ty(),{x,z,y:r.y,ry:rr(-1,1)+(rnd()>.5?0:Math.PI),gait:[rr(0,6),0,f?-1:0]});if(f&&p.z<20)fly.push(p)}for(const r of roofs.filter(r=>r.far))for(let i=0;i<1;i++)if(rnd()>.45)add(ty(),{x:r.x+rr(-3,3),z:r.z+rr(-3,3),y:r.y,ry:rr(-3,3),gait:[rr(0,6),0,rnd()>.5?-1:0]})});
  zone(-150,20,130,({walker,stand})=>{for(let i=0;i<44;i++)rnd()>.5?walker('x',-178,-122,-3,8,.08):walker('x',-178,-122,42,54,.08);stand(-178,-122,-3,9,20,.08);stand(-162,-138,33.5,42,8,.08)});
  zone(-250,20,130,({walker,stand})=>{for(let i=0;i<52;i++)rnd()>.3?walker('x',-314,-186,4.6,7.4):walker('x',-314,-186,40.6,43);stand(-312,-190,3.6,4.6,16,.17,Math.PI)});

@@ -47,6 +47,8 @@ export function makePlayer({scene,cam,P,bodies,inp,start,who='arjun',wear={},lak
    // a thin rail: go over it instead of onto it
    if(!hop&&h!==null&&P.ray({x:p.x,y:feet+1.3,z:p.z},f,h+1.1)===null){const x=p.x+f.x*(h+.62),z=p.z+f.z*(h+.62),t=P.ground(x,feet+1.3,z,2.2);if(t!==null&&P.ray({x,y:t+.3,z},{x:0,y:1,z:0},1.4)===null)hop={x,y:t+CY+.03,z}}
    if(hop){mantle={t:0,a:{...p},b:hop};Y.vy=0;want=0;return}if(late>0||Y.swim&&Y.vy>-.4){Y.vy=6;Y.ground=false;late=want=0}}
+  // people are as solid as they are polite: you stop against them and slide past while they step aside
+  if(Y.others)for(const q of Y.others){const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>.56||d<.01||Math.abs(q.y-(p.y-CY))>1.3)continue;const nx=dx/d,nz=dz/d,v=Y.vx*nx+Y.vz*nz,out=Math.max(0,.5-d)*5;if(v>-out){Y.vx-=(v+out)*nx;Y.vz-=(v+out)*nz}}
   cc.computeColliderMovement(col,{x:Y.vx*dt,y:Y.vy*dt,z:Y.vz*dt},undefined,groups(G.PLAYER,G.WORLD|G.CAR|G.PROP));const mv=cc.computedMovement(),was=Y.ground;Y.ground=cc.computedGrounded();p.x+=mv.x;p.y+=mv.y;p.z+=mv.z;
   if(Y.ground){if(!was&&Y.air>.05){const v=-Y.vy;land=Math.min(1,v/11);if(v>5)Y.events.push(['land',v]);if(v>12.4)Y.events.push([v>17.5?'broken':'stumble',v])}Y.vy=Math.max(Y.vy,-1.5);if(Y.vy<0)Y.vy=-1.5;Y.air=0}else{Y.air+=dt;if(mv.y>-.001&&Y.vy<-3)Y.vy=-1}
   Y.speed=Math.hypot(mv.x,mv.z)/dt;slope=Y.speed>.4?lerp(slope,clamp(mv.y/dt/Y.speed,-1,1),Math.min(1,dt*7)):slope*.9;

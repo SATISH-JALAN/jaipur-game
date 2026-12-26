@@ -1,7 +1,7 @@
 import {weld} from './lod.js';import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 /** Solid shapes for the physics, collected while things are built. box: [x0,x1,y0,y1,z0,z1]; post: [x,z,r,y0,y1]; mesh: THREE.Mesh used as it is. */
-export const solid={box:[],post:[],mesh:[],shops:[]};
+export const solid={box:[],post:[],mesh:[],shops:[],stall:[]};
 let s=1727; export const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
 export const rr=(a,b)=>a+(b-a)*rnd(), pick=a=>a[Math.floor(rnd()*a.length)];
 export const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};

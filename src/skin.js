@@ -22,7 +22,7 @@ export function skinMat(o,blink){
   s.fragmentShader=soften(s.fragmentShader,'vec3(.24,.11,.07)')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=texture2D(normalMap,vNormalMapUv).b;')
    .replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;','mapN.xy*=normalScale;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));'))
-   .replace('#include <opaque_fragment>','{float rim=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=totalDiffuse*vec3(1.,.8,.7)*rim*rim*rim*.35;}\n#include <opaque_fragment>')};
+   .replace('#include <opaque_fragment>','{float rim=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=totalDiffuse*vec3(1.,.8,.7)*rim*rim*rim*.16;}\n#include <opaque_fragment>')};
  m.customProgramCacheKey=()=>'skin'+!!blink;return m;
 }
 /** Strands run along meridians from `axis`, so combed hair, buns and plaits all read as hair. */

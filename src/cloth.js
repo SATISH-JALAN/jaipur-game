@@ -53,7 +53,7 @@ export function fabric({c,m,b,p}){
  const cv=t.image;t.onUpdate=()=>{cv.width=cv.height=1;t.onUpdate=null};return t;
 }
 
-const fuzz=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','{float rim=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=totalDiffuse*rim*rim*rim*.75;}\n#include <opaque_fragment>')};
+const fuzz=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','{float rim=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=totalDiffuse*rim*rim*rim*.25;}\n#include <opaque_fragment>')};
 export function cloth(o,{wrap=6,rough=.88,rep}={}){
  const n=weave().clone();n.repeat.set(wrap,wrap);n.needsUpdate=true;
  const map=fabric(o);if(rep)map.repeat.set(...rep);const m=new THREE.MeshStandardMaterial({map,normalMap:n,normalScale:new THREE.Vector2(.42,.42),vertexColors:true,side:THREE.DoubleSide,roughness:o.p==='brocade'?.55:rough});m.onBeforeCompile=fuzz;return m;

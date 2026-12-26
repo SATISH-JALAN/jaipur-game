@@ -132,7 +132,9 @@ export function figMat(){
    else if(id>3.5){rgh=.58;if(id<4.5){float f=vPat.w;}}
    else if(id>.5){vec2 u=vCU;float limb=step(.01,abs(vPt.y)),fw=max(fwidth(u.x),fwidth(u.y));u*=limb>.5?vec2(.34,.5):vec2(1.);float k=texture(uSw,vec3(u,vPat.w)).r;float veil=step(3.1,id),skirt=step(2.1,id)*step(id,2.35);diffuseColor.rgb=mix(diffuseColor.rgb,vPat.rgb*(.55+.45*vColor.g/max(.05,max(vColor.r,max(vColor.g,vColor.b)))),k*.85*step(.5,vPat.w));
     if(veil+skirt>.5){float d=min(vCU.y,veil>.5?min(vCU.x,1.-vCU.x)*2.2:9.),along=(d==vCU.y?vCU.x*44.:vCU.y*26.),f=fwidth(along);vec3 au=vec3(.72,.44,.1);float band=smoothstep(.088,.084,d),teeth=step(d,.084+.03*(1.-abs(fract(along)*2.-1.))*smoothstep(.6,.2,f)),z=step(.5,fract(d*60.));vec2 c=vec2(fract(along)-.5,(d-.045)*22.);float fl=smoothstep(.36,.3,length(c))-smoothstep(.16,.12,length(c));vec3 bc=mix(vPat.rgb*.6,au,.25);bc=mix(bc,au*1.35,clamp(fl*smoothstep(.7,.25,f)+step(d,.012)+step(abs(d-.078),.006),0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,bc*(.75+.25*hh(floor(vec2(along*9.,d*300.)))),max(band,teeth));rgh=mix(rgh,.5,band);}
-    diffuseColor.rgb*=.93+.14*texture2D(uWv,vCU*vec2(2.3,3.1)).x;if(id<2.6){wrk=folds(vBd,limb);diffuseColor.rgb*=.8+.32*wrk;}}
+    diffuseColor.rgb*=.93+.14*texture2D(uWv,vCU*vec2(2.3,3.1)).x;if(id<2.6){wrk=folds(vBd,limb);diffuseColor.rgb*=.72+.42*wrk;}
+    // cloth that has been washed and worn: a little faded, dusty at the hem
+    float lm=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(vec3(lm),diffuseColor.rgb,.80);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.28,.22),smoothstep(.75,.05,vBd.y)*.22);}
    }`)
   .replace('#include <map_fragment>','')
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;')
@@ -140,10 +142,10 @@ export function figMat(){
   .replace('#include <normal_fragment_maps>',`{float id=vPt.x;if(id>.5&&id<3.5){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec2 a=dFdx(vCU),b=dFdy(vCU);vec3 r1=cross(dy,normal),r2=cross(normal,dx),T=r1*a.x+r2*b.x,Bt=r1*a.y+r2*b.y;float dm=max(dot(T,T),dot(Bt,Bt)),sc=dm==0.?0.:inversesqrt(dm);float limb=step(.01,abs(vPt.y));vec2 u=vCU*(limb>.5?vec2(.5,1.):vec2(1.));
     vec2 w=(texture2D(uWv,u*vec2(1.7,1.3)).xy-.5)*1.1+(texture2D(uWv,u*7.).xy-.5)*.55;w*=faceDirection;normal=normalize(normal+(T*w.x+Bt*w.y)*sc*.62);if(id<2.6){float fr=smoothstep(14.,4.,length(vViewPosition));vec2 dH=vec2(dFdx(wrk),dFdy(wrk))*.021*fr;float dt=dot(dx,r1)*faceDirection;vec3 gr=sign(dt)*(dH.x*r1+dH.y*r2);normal=normalize(abs(dt)*normal-gr);}}
     else if(id>3.5&&id<5.5){float f=smoothstep(3.,.8,length(vViewPosition));vec2 q=vHP.xy*900.;normal=normalize(normal+.05*f*vec3(hh(floor(q))-.5,hh(floor(q)+7.)-.5,0.));}}`)
-  .replace('#include <opaque_fragment>','{float id=vPt.x,rim=1.-saturate(dot(normal,normalize(vViewPosition)));if(id>3.5&&id<5.5)outgoingLight+=totalDiffuse*vec3(1.,.72,.6)*rim*rim*.45;else if(id>.5&&id<3.5)outgoingLight+=totalDiffuse*rim*rim*rim*.7;}\n#include <opaque_fragment>');
+  .replace('#include <opaque_fragment>','{float id=vPt.x,rim=1.-saturate(dot(normal,normalize(vViewPosition)));if(id>3.5&&id<5.5)outgoingLight+=totalDiffuse*vec3(1.,.72,.6)*rim*rim*.18;else if(id>.5&&id<3.5)outgoingLight+=totalDiffuse*rim*rim*rim*.22;}\n#include <opaque_fragment>');
   // each face owns one tile of the sheet
   s.vertexShader=s.vertexShader.replace('varying vec2 vCU;','varying vec2 vCU;varying vec2 vFU;').replace('vCU=uv;','vCU=uv;vFU=vec2((clamp(uv.x,.004,.996)+mod(face,4.))*.25,(clamp(uv.y,.002,.998)+1.-floor(face/4.))*.5);');s.fragmentShader='varying vec2 vFU;\n'+s.fragmentShader.replace('float f=vPat.w;','diffuseColor.rgb*=texture2D(uFace,vFU).rgb/uSkin;')};
- m.customProgramCacheKey=()=>'crowd5';
+ m.customProgramCacheKey=()=>'crowd6';
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});d.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=RIG+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,NN=vec3(0.,1.,0.);act(transformed,NN);')};d.customProgramCacheKey=()=>'crowdDepth5';m.userData.depth=d;return m}
 const made={};
 /** Each outfit is built once; every district gets its own light copy that shares the same vertices. */

@@ -79,3 +79,6 @@ Same tools and the same CC0 MakeHuman assets as Arjun and Diya; all scripts are 
 All ten vehicles are our own work: built in Blender 5.3 by `tools/blender/veh/` (`bash tools/blender/veh/run.sh car taxi ...`). No outside models, logos or textures are used; names on them (Shaan, Bahadur, Swagat) are invented.
 `riders.bin` holds the game's own people, seated by `tools/film/riders.js` and thinned by `tools/blender/veh/riders.py`.
 Clouds (`src/clouds.js`), dirt, cracks and peeling paint (`src/grime.js`) are computed, not photographed.
+
+## Narration of the gameplay film
+Spoken by Google's Gemini 3.8 Flash TTS (free level), library voices `en-in-storyteller-7` (Kishan, who tells the story) and `en-in-storyteller-10` (Aarti). Words: `SCRIPT` in `tools/film/cut.js`; recorded, cut and fitted by `tools/voice/google.py`, which needs your own key in a text file outside this folder. No real person is imitated.

@@ -53,3 +53,11 @@ To change a face, edit `tools/people/looks.py`, then run `bake.py`, `hands.py`, 
 ## Voices and music
 - Voices: synthetic speech made with Kokoro-82M (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (MIT). No real person was recorded or imitated on purpose. The model is not included.
 - Music: written and rendered by `tools/music/make.py`. No samples or outside recordings.
+
+## Blender people (assets/bodies)
+Arjun and Diya: built in Blender 5.3 with MPFB 2.0.18 by the scripts in `tools/blender/`.
+- Body, face shapes, skins, eyes, shirt, trousers, shoes: MakeHuman system assets, CC0. Brows and lashes: Mindfront packs, CC0. Diya's flats: Margaret Toigo, CC0. https://static.makehumancommunity.org/assets/assetpacks/index.html
+- Motion: Quaternius Universal Animation Library (standard), CC0. https://opengameart.org/content/universal-animation-library
+- Made here: hair, braid, choli, lehenga, dupatta, jewellery, all prints.
+The CC-BY hair pack was downloaded but is not used.
+`tools/real.html` shows them on a plain floor.

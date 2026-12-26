@@ -84,7 +84,7 @@ export function realPerson(o){
  const palms=(act,dt)=>{const T=HOLD[act]||HOLD.easy,k=Math.min(1,dt*9);HR.L.to(prop[0]||T[0],k);HR.R.to(prop[1]||T[1],k);roll.L=lerp(roll.L,prop[0]==='cup'?1.25:T[2],k);roll.R=lerp(roll.R,T[3],k)};
  G.pose=(act,t,dt,walk=0)=>{plain(act,t,dt,walk);joints();palms(walk&&(act==='easy'||!HOLD[act])?'walk':act,dt);limp=false;
   // walking and running are our own heel-to-toe gait; the rest comes from the clips
-  let k=null,ph=0;if(walk>0);else if(PICK[act]&&!o.prop){k=PICK[act];ph=t/M.clips[k].sec+SEED*.37}
+  let k=null,ph=0;if(walk>0);else if(PICK[act]&&!o.prop&&!(act==='sit'&&lap)){k=PICK[act];ph=t/M.clips[k].sec+SEED*.37}
   const key=k||act;if(key!==was){if(was){B.forEach((x,i)=>from[i].copy(x.w));fromHip.copy(now);mix=0}was=key}mix=Math.min(1,mix+dt/(walk?.2:.32));const m=mix*mix*(3-2*mix);
   if(k&&(walk||act!=='easy'&&act!=='talk')){hips(k,ph,now)}else{const l=body.position.y;now.set(body.position.x,l+(.92-hip0.y)*Math.min(1,Math.abs(l)/.4),0)}if(m<1)now.lerpVectors(fromHip,now,m);
   B.forEach((x,i)=>{if(x.palm){x.w.copy(x.palm.w).multiply(x.rel||c.identity());return}if(x.i===undefined)return;const low=/^(thigh|calf|foot|ball|pelvis|spine|neck|head)/.test(x.n),cl=(act==='easy'||act==='talk')&&!walk&&low?null:k||(x.key?null:'idle');if(cl){clip(cl,k?ph:0,x.i,a).multiply(x.src)}else{a.copy(D[x.key]);a.multiply(x.old)}
@@ -93,7 +93,9 @@ export function realPerson(o){
    if(k==='idle'&&(x.n==='head'||x.n==='neck_01')){c.setFromAxisAngle(UP,Math.sin(t*.43+SEED)*(x.n==='head'?.24:.12));a.premultiply(c)}
    if(o.woman&&walk>0&&/^(thigh|calf)/.test(x.n)){c.copy(x.old);a.slerp(c,act==='run'?.52:.2)} // a long skirt shortens the stride
    if(m<1)a.copy(c.copy(from[i]).slerp(a,m));x.w.copy(a)});put()};
- const put=()=>{for(const x of B){if(x.i===undefined&&x.n!=='Root')continue;b.copy(x.up?x.up.w:x.p0).invert();x.b.quaternion.copy(b).multiply(x.w)}hipB.b.position.copy(hipL).add(off.copy(now).applyQuaternion(rootQ));G.held?.()};
+ // a kurta is laid over the lap as the thighs come up (the shape is made in Blender)
+ const TH=B.filter(x=>x.n.startsWith('thigh')),lap=(l=>l.length?l:null)(face.filter(m=>'sit' in m.morphTargetDictionary));
+ const put=()=>{for(const x of B){if(x.i===undefined&&x.n!=='Root')continue;b.copy(x.up?x.up.w:x.p0).invert();x.b.quaternion.copy(b).multiply(x.w)}hipB.b.position.copy(hipL).add(off.copy(now).applyQuaternion(rootQ));if(lap){const k=Math.max(0,Math.min(1,1.06+Math.min(...TH.map(x=>off.copy(UP).applyQuaternion(x.w).y))));for(const m of lap)m.morphTargetInfluences[m.morphTargetDictionary.sit]=m.userData.part==='low'?1.8-.8*k:k}G.held?.()};
  const drop=G.limpOld={};G.limp=q=>{plain('easy',0,1);const s=(j,r)=>j.quaternion.set(r.x,r.y,r.z,r.w),rel=(j,p,r)=>s(j,p).invert().multiply(c.set(r.x,r.y,r.z,r.w)),r=q.rel;G.quaternion.set(q.q.x,q.q.y,q.q.z,q.q.w);G.position.set(q.pos.x,q.pos.y,q.pos.z);J.torso.rotation.set(0,0,0);s(J.head,r[0]);s(J.armL,r[1]);rel(J.foreL,r[1],r[2]);s(J.armR,r[3]);rel(J.foreR,r[3],r[4]);s(J.legL,r[5]);rel(J.shinL,r[5],r[6]);s(J.legR,r[7]);rel(J.shinR,r[7],r[8]);J.footL.quaternion.copy(I);J.footR.quaternion.copy(I);joints();now.set(0,0,0);for(const x of B)if(x.palm)x.w.copy(x.palm.w).multiply(x.rel);else if(x.i!==undefined)x.key?x.w.copy(D[x.key]).multiply(x.old):clip('idle',0,x.i,x.w).multiply(x.src);put();was='';G._first=true};
  // ---- the face: blinks, and lips that move with the voice
  let next=1+SEED%3,mouth=0;G.saying=0;const set=(n,x)=>{for(const m of face){const i=m.morphTargetDictionary[n];if(i!==undefined)m.morphTargetInfluences[i]=x}};

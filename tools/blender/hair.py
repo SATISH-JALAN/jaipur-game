@@ -25,7 +25,7 @@ class Head:
         for _ in range(25):
             for i in z:s.P[i]=s.P[i]*.5+np.mean([s.P[j] for j in nb[i]],0)*.5
         s.trunk=BVHTree.FromPolygons([V(p) for p in s.P],[tuple(p.vertices) for p in o.data.polygons if all(i in body and abs(s.P[i][0])<.215 for i in p.vertices)])
-        s.bvh=BVHTree.FromPolygons([V(p) for p in s.P],F);s.F=[f for f in F if all(i in s.sc for i in f)]
+        s.bvh=BVHTree.FromPolygons([V(p) for p in s.P],F);s.BF=F;s.F=[f for f in F if all(i in s.sc for i in f)]
         T=[(f[0],f[i],f[i+1]) for f in s.F for i in range(1,len(f)-1)];A=[(V(s.P[b])-V(s.P[a])).cross(V(s.P[c])-V(s.P[a])).length for a,b,c in T];s.T=T;s.A=np.array(A)/sum(A)
         q=np.array([s.P[i] for i in s.sc]);s.lo=q.min(0);s.hi=q.max(0);s.top=s.hi[2];s.c=V((0,(s.lo[1]+s.hi[1])/2,s.top-.095))
     def roots(s,n,seed):
@@ -78,15 +78,15 @@ def crop(H,seed=2):
     return C
 def fuzz(H,C,seed=9,n=150):
     return C
-def tied(H,K,seed=5):
+def tied(H,KK,seed=5):
     """a centre parting, combed down and back to the nape"""
     C=Cards();r=np.random.default_rng(seed)
     for layer,(num,up,wd) in enumerate([(330,.0,.017),(300,.0045,.015),(90,.0085,.009)]):
         for p in H.roots(num,seed+layer):
             if layer and abs(p.x)<.006:continue
             if H.top-p.z>.112 and p.y<-.005:continue
-            s=1 if p.x>0 else -1;w=r.normal(0,.07);d0=(p-K).length
-            def flow(q,n,k,s=s,w=w):
+            K=KK(p) if callable(KK) else KK;s=1 if p.x>0 else -1;w=r.normal(0,.07);d0=(p-K).length
+            def flow(q,n,k,s=s,w=w,K=K):
                 g=(K-q);t=1-sm(.03,.105,H.top-q.z);return g.normalized()*(1-.62*t)+V((s*.95*t,.1+w,-.35*t))
             lf=lambda k,up=up:.002+up*sm(0,.25,k)+.004*math.sin(k*math.pi)
             segs=11;P,N=comb(H,p,flow,d0*1.22,segs,lf)
@@ -110,3 +110,39 @@ def braid(H,K,zend,seed=3):
             if i:
                 for j in range(S):q=b+i*(S+1)+j;f.append((q-S-1,q-S,q+1,q))
     return v,f,uv,path
+
+def bun(K,R=.034,seed=4):
+    """a coil of hair pinned at the nape"""
+    v=[];f=[];uv=[];n=130;S=10;turns=3.2
+    for i in range(n+1):
+        t=i/n;a=t*turns*math.tau;r=R*(1-.72*t);w=.0135*(1-.25*t);c=K+V((math.cos(a)*r,.008+.026*t,math.sin(a)*r));d=V((-math.sin(a),.1,math.cos(a))).normalized();e1=d.cross(V((0,1,0))).normalized();e2=e1.cross(d)
+        for j in range(S+1):
+            g=j/S*math.tau;v.append(c+e1*math.cos(g)*w+e2*math.sin(g)*w);uv.append((.03+.19*(j/S*2%1.0001),.95-.45*(.5+.5*math.sin(t*20))))
+        if i:
+            for j in range(S):q=(i-1)*(S+1)+j;f.append((q,q+1,q+S+2,q+S+1))
+    return v,f,uv
+def front(H,x,z):
+    h=H.bvh.ray_cast(V((x,-1,z)),V((0,1,0)));return h[0],(h[1] if h[1] is None or h[1].y<0 else -h[1])
+def tache(H,lips,size,seed=6):
+    """hairs combed out from the middle of the lip; a big one is waxed upwards at the ends"""
+    C=Cards();r=np.random.default_rng(seed);L=np.array([H.P[i] for i in lips]);cx=abs(L[:,0]).max();zt=max(p[2] for p in L if abs(p[0])<.006);zc=L[abs(L[:,0])>cx*.93][:,2].mean();big=size>1.4
+    for i in range(int(210+130*size)):
+        u=r.random()**.8;s=1 if i%2 else -1;x=s*(.0025+u*cx*(.98 if not big else 1.02));k=abs(x)/cx;z0=zt+(zc+.003-zt)*k**1.7+.0015;z=z0+r.random()*(.0095*min(1.25,size))*(1-.5*k);p,n=front(H,x,z)
+        if p is None:continue
+        ln=(.010+.008*size)*r.uniform(.8,1.2)*(1.7 if big and k>.45 else 1);P=[];N=[];q=p-n*.001;a=math.radians(r.uniform(18,42)*(1-.5*k));d=V((s*math.cos(a),-.08,-math.sin(a)))
+        for j in range(6):
+            t=j/5;P.append(q.copy());N.append(n.copy());up=.95*t*t if big and k>.45 else 0;e=(d+V((0,0,up*1.6))).normalized();q=q+e*ln/5;h,m=front(H,q.x,q.z)
+            if h is not None:
+                lift=.0022+.0028*math.sin(t*math.pi*.7)
+                if q.y>h.y-lift:q.y=h.y-lift
+        C.add(P,N,.0042*r.uniform(.8,1.2),3 if i%3 else 2,taper=.35,roll=r.normal(0,.35))
+    return C
+def beard(H,mask,seed=8,length=.028):
+    C=Cards();r=np.random.default_rng(seed);T=[t for t in((f[0],f[i],f[i+1]) for f in H.BF for i in(1,2) if i+1<len(f)) if min(mask[i] for i in t)>.25 and all(H.top-H.P[i][2]>.158+.25*max(0,.05-abs(H.P[i][0])) for i in t)];A=np.array([(V(H.P[b])-V(H.P[a])).cross(V(H.P[c])-V(H.P[a])).length for a,b,c in T]);A/=A.sum()
+    for k in r.choice(len(T),1500,p=A):
+        a,b,c=(V(H.P[i]) for i in T[k]);u,v=r.random(2)
+        if u+v>1:u,v=1-u,1-v
+        p=a+(b-a)*u+(c-a)*v;q,n=H.out(p);low=sm(.135,.2,H.top-p.z);ln=length*(.45+.9*low)*r.uniform(.75,1.2);P=[];N=[];x=q-n*.001;d=(V((p.x*2,-.25,-1))+n*.45).normalized()
+        for j in range(5):P.append(x.copy());N.append(n.copy());x=x+(d+V((-p.x*3*j/5,0,-.25*j/5))).normalized()*ln/4
+        C.add(P,N,.007*r.uniform(.8,1.2),2 if j%2 else 3,taper=.3,roll=r.normal(0,.3))
+    return C

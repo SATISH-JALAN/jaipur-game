@@ -46,13 +46,13 @@ def fitted(b,Hd,name,f,mat,edge,push=.0045,bw=.013,relax=6):
     m=bpy.data.meshes.new(name);bm.to_mesh(m);bm.free();m.materials.append(mat);m.materials.append(edge);o=bpy.data.objects.new(name,m);bpy.context.scene.collection.objects.link(o)
     for g in ng:o.vertex_groups.new(name=g)
     s=o.modifiers.new('t','SOLIDIFY');s.thickness=.0022;s.offset=1;s.use_rim=True;return o
-def simulate(o,b,frames,pin,mass=.25,stiff=6,bend=.4,gap=.006,others=()):
+def simulate(o,b,frames,pin,mass=.25,stiff=6,bend=.4,gap=.006,others=(),slack=0,air=2.5):
     s=bpy.context.scene
     for q in(b,*others):
         if not any(m.type=='COLLISION' for m in q.modifiers):q.modifiers.new('hit','COLLISION');q.collision.thickness_outer=gap;q.collision.cloth_friction=12
     g=o.vertex_groups.new(name='pin')
     for i,w in pin.items():g.add([i],w,'REPLACE')
-    c=o.modifiers.new('cloth','CLOTH');t=c.settings;t.quality=6;t.mass=mass;t.tension_stiffness=t.compression_stiffness=stiff;t.shear_stiffness=stiff*.6;t.bending_stiffness=bend;t.vertex_group_mass='pin';t.pin_stiffness=1;t.air_damping=2.5;c.collision_settings.collision_quality=3;c.collision_settings.distance_min=gap;c.point_cache.frame_end=frames
+    c=o.modifiers.new('cloth','CLOTH');t=c.settings;t.quality=6;t.mass=mass;t.tension_stiffness=t.compression_stiffness=stiff;t.shear_stiffness=stiff*.6;t.bending_stiffness=bend;t.vertex_group_mass='pin';t.pin_stiffness=1;t.air_damping=air;t.shrink_min=-slack;c.collision_settings.collision_quality=3;c.collision_settings.distance_min=gap;c.point_cache.frame_end=frames
     for f in range(1,frames+1):s.frame_set(f)
     d=bpy.context.evaluated_depsgraph_get();m=bpy.data.meshes.new_from_object(o.evaluated_get(d));o.modifiers.remove(c);old=o.data;o.data=m;s.frame_set(1);o.vertex_groups.remove(o.vertex_groups['pin']) if 'pin' in o.vertex_groups else 0;return o
 def lehenga(b,Hd,mats,zw,zh,r1=.36,pleats=26):

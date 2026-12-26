@@ -3,6 +3,7 @@ from mathutils import Vector
 R='C:/projects/tests/tools-blender/';N='bl_ext.user_default.mpfb'
 addon_utils.enable(N);S=lambda m,c:getattr(importlib.import_module(f'{N}.services.{m}'),c)
 H=S('humanservice','HumanService');T=S('targetservice','TargetService');D=S('locationservice','LocationService').get_user_data().replace('\\','/')+'/'
+from cast import CAST
 RACE=dict(caucasian=.62,asian=.14,african=.24)
 W=dict(
  arjun=dict(m=dict(gender=1,age=.53,muscle=.62,weight=.5,proportions=.72,height=.52),hair='short02',brow='mindfront_eyebrows_06',lash='mindfront_eyelashes_01',
@@ -50,7 +51,7 @@ def found(d):
                 if g:return g[0]
     return None
 def make(k):
-    w=W[k];d=T.get_default_macro_info_dict();d.update(w['m']);d['race']=dict(RACE)
+    w=W.get(k) or CAST[k];d=T.get_default_macro_info_dict();d.update(w['m']);d['race']=dict(w.get('race',RACE))
     b=H.create_human(macro_detail_dict=d);b.name=k
     for t,v in w['t'].items():
         for s in('lr' if '?' in t else ' '):
@@ -62,7 +63,7 @@ def make(k):
     put(b,mat(k+'_skin',R+f'work/{k}_skin.png',.46,bump=R+f'work/{k}_bump.png',bs=.35,sss=.18,spec=.4))
     e=asset(b,'eyes','high-poly');put(e,mat('eye',D+'eyes/materials/brown_eye.png',.08,alpha=True))
     P=dict(body=b,rig=rig,eyes=e)
-    for kind,n in(('eyebrows',w['brow']),('eyelashes',w['lash']),('hair',w['hair'])):
+    for kind,n in(('eyebrows',w['brow']),('eyelashes',w['lash']),*([('hair',w['hair'])] if k in W else [])):
         o=asset(b,kind,n);p=[found(f'{D}{kind}/{n}')]
         print(kind,n,p[0]);put(o,mat(kind,p[0],.42 if kind=='hair' else .7,alpha=bool(p[0]),color=(.12,.085,.07) if kind=='hair' else (.16,.11,.09) if p[0] else (.012,.008,.006),spec=.5));P[kind]=o
     return P

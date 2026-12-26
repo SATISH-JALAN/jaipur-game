@@ -1,0 +1,55 @@
+# Asset list and licences
+
+## In the project
+| Folder | Source | Licence | Credit required |
+|---|---|---|---|
+| assets/polyhaven/textures (16) | https://polyhaven.com | CC0 | No |
+| assets/polyhaven/hdris (5 skies) | https://polyhaven.com | CC0 | No |
+| assets/polyhaven/models (18 props) | https://polyhaven.com | CC0 | No |
+| assets/audio/bells_ambience.ogg, bell_strike.ogg | Wikimedia Commons, by "stephan" | Public domain | No |
+| assets/characters/kenney-blocky (18 characters) | https://kenney.nl, via OpenGameArt | CC0 | No |
+| assets/characters/quaternius-human | Quaternius, via OpenGameArt | CC0 | No |
+
+Re-download the Poly Haven set: `node tools/fetch-polyhaven.mjs assets/polyhaven`
+
+## Reference only - do not ship
+`references/` holds Wikimedia Commons photos used to study shape and colour.
+Individual licences have not been checked. Origins are in `references/SOURCES.txt`.
+Pinterest pins, if used, are also reference only.
+
+## Shortlist: Sketchfab (CC Attribution, needs a Sketchfab login)
+Not downloaded. Credit to the author is required. Quality not yet inspected.
+| Model | Author | Faces | Link |
+|---|---|---|---|
+| Low Poly Autorickshaw aka TukTuk | Nirmal.Justin | 4,800 | https://sketchfab.com/3d-models/none-c7c87455ad014b3f9fc8c9fb2d164a61 |
+| Autorikshaw - Indian Tuk Tuk | bhagathartworks | 8,128 | https://sketchfab.com/3d-models/none-5775d012693741008acff9dad410e92d |
+| Tea_stall | ProfoundTray1711 | 7,008 | https://sketchfab.com/3d-models/none-35bf0cfdd2e542ac9bfcfffba57194af |
+| Vintage Copper Tea Boiler (Indian Style) | Praveen Kumar | 6,820 | https://sketchfab.com/3d-models/none-93f52b0eba8a42aea3bba2c67be1bfdf |
+| Wooden Bench ( Indian Tea Shop ) | speeddroners | 1,024 | https://sketchfab.com/3d-models/none-6db49509430244d38b4f9aea5ab35f6e |
+| Old jharoka | 3d Ghost | 2,292 | https://sketchfab.com/3d-models/none-b6f2f5c65e434572abce9243feb68fa9 |
+| Jantar_Mantar | harshitojha3975 | 4,299 | https://sketchfab.com/3d-models/none-32e11934070c4da698870137a6585f68 |
+| Low Poly Camel | Dylan | 4,192 | https://sketchfab.com/3d-models/none-e2571167e3d846e59769b61913f1de64 |
+
+## What the first scene actually uses
+Five Poly Haven textures: red_plaster_weathered, worn_asphalt, rectangular_paving, dry_ground_rocks, rock_face_03.
+Buildings, people, vehicles, kites, trees and signs are generated in `src/`. The other downloads are spare for later.
+Also used: three.js (MIT) and the Google Fonts Rozha One and Mukta (SIL Open Font License).
+
+## Update, full city build
+
+Shipped and used: the five Poly Haven texture sets listed above, `audio/bell_strike.ogg` (public domain), Rozha One and Mukta fonts.
+All other sound is synthesised in `src/sound.js`. All buildings, people, clothes, vehicles, kites and trees are modelled in `src/`.
+Downloaded but not used by the page: the HDRIs, the glTF props, `bells_ambience.ogg` and both character packs. They can be removed before publishing.
+`references/` is for study only and must not be published.
+
+## Update, detailed characters
+
+Shipped and used: `assets/people/` (faces, hands, hair, skin and eye textures).
+Built from MakeHuman's base mesh, face shapes and brown eye texture: https://github.com/makehumancommunity/makehuman (assets are CC0, no credit required).
+Only MakeHuman's data files were used, not its AGPL program code. Skin, wrinkles, hair and henna are painted by the scripts in `tools/people/`.
+To change a face, edit `tools/people/looks.py`, then run `bake.py`, `hands.py`, `eye.py` and `crowd.py` with `assets/people` as the argument.
+`tools/studio.html` shows the characters on a plain floor.
+
+## Voices and music
+- Voices: synthetic speech made with Kokoro-82M (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (MIT). No real person was recorded or imitated on purpose. The model is not included.
+- Music: written and rendered by `tools/music/make.py`. No samples or outside recordings.

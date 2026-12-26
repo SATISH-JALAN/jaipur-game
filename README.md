@@ -1,6 +1,6 @@
 # Jaipur, an open city
 
-Walk, drive, trade and get into trouble in the old city, through a year of festivals. Or explore one kite day from above. Twelve people, six lines of a letter, one ending.
+Walk, drive, trade and get into trouble in the old city, through a year of festivals. Or explore one kite day from above. Ten missions against the man who wants to turn the lane into a car park, races, stunts and a Well of Death. Twelve people and six lines of a letter for quieter days.
 
     npm install
     npm start        # http://localhost:5180
@@ -47,7 +47,7 @@ Background people come in five kinds of dress (lehenga and odhni, sari, salwar k
 - `folk.js` names, jobs and moods. `lines.js` everything people say. `town.js` goods, prices, places and paid work.
 - `law.js` witnesses, officers, jeeps, roadblocks. `days.js` the calendar, weather and festivals. `hud.js` screen, map, keyboard, gamepad, touch.
 - `thin.js` draws only what is near you. `game.js` ties it together and saves to this browser under `jaipur-life`.
-- `src/traffic.js` the two traffic loops. `src/civic.js` police station, garage, clinic, home and the road to Nahargarh.
+- `src/traffic.js` the traffic loop, from the lake end to Jawahar Circle. `src/civic.js` police station, garage, clinic, home and the road to Nahargarh.
 - `tools/play-check.js` robot tests for the browser console: `T=await import('/tools/play-check.js'); await T.begin(); await T.checks.shops()`. It turns saving off, so reload afterwards.
 - Dates are for 2027. Teej and Eid are estimated from the moon.
 - `.backup-v6/` holds the version before the game.
@@ -58,4 +58,13 @@ Background people come in five kinds of dress (lehenga and odhni, sari, salwar k
 
 ## Music
 - Seven original pieces made by `tools/music/make.py` (needs numpy, scipy and ffmpeg). `python tools/music/make.py assets/music day` makes one. `src/music.js` picks by hour, festival, driving and chases.
-- `.backup-v7/` holds the version before physics, voices and music. `.backup-v8/` holds this version.
+- `.backup-v7/` holds the version before physics, voices and music. `.backup-v8/` holds the version before the south of the city, the new vehicles and the story missions. `.backup-v9/` holds this version.
+
+## The fun of it
+- `src/game/missions.js` the ten story missions. `STORY` holds the words, places and pay; `RUN` holds what happens. Lines are voiced, so record them again after changing them.
+- `src/game/events.js` six street races, the chai rush, the pot run and the Well of Death, with their medals. Race routes are in `RACES`; `steerer` is the racing driver. `node tools/check-wall.mjs` checks that the Well of Death is fair.
+- `src/game/fun.js` izzat (respect) levels and what they open, stunts and combos, boost, ramp records, daily goals, golden kites and shares that pay every morning.
+- `src/game/glass.js` the painted screen: dial, medals, posters, combos. No image files.
+- `src/south.js` everything south of Sanganeri Gate: the avenue, Albert Hall, the fair, the towers, the metro, the building site, Jawahar Circle and Patrika Gate, and `RAMPS`.
+- `src/vehicles.js` ten vehicles. See them at `/tools/showroom.html`.
+- In the console after `T.begin()`: `T.checks.story()` plays all ten missions, `T.checks.rivals('fort')` checks that the other drivers finish.

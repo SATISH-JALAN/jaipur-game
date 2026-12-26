@@ -53,6 +53,7 @@ To change a face, edit `tools/people/looks.py`, then run `bake.py`, `hands.py`, 
 ## Voices and music
 - Voices: synthetic speech made with Kokoro-82M (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (MIT). No real person was recorded or imitated on purpose. The model is not included.
 - Music: written and rendered by `tools/music/make.py`. No samples or outside recordings.
+- Gameplay video (`video/jaipur-gameplay.mp4`): recorded from the game by `tools/film`, with its own music from `tools/music/film.py`. No outside footage, music or sounds.
 
 ## Blender people (assets/bodies)
 Arjun and Diya: built in Blender 5.3 with MPFB 2.0.18 by the scripts in `tools/blender/`.

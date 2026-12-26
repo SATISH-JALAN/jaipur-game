@@ -8,7 +8,7 @@ const hash=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 
 /** Surface relief shared by every garment: a thread grid with slubs, over soft crumples. Tiles. */
 let weaveMap;
-function weave(){
+export function weave(){
  if(weaveMap)return weaveMap;
  const N=512,r=seeded(11),h=new Float32Array(N*N),waves=[...Array(16)].map(()=>[Math.round((r()-.5)*9),Math.round((r()-.5)*9),r()*TAU]),slub=[...Array(N)].map(()=>.6+.8*r());
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
@@ -21,7 +21,7 @@ function weave(){
  g.putImageData(d,0,0);weaveMap=new THREE.CanvasTexture(cv);weaveMap.wrapS=weaveMap.wrapT=THREE.RepeatWrapping;weaveMap.anisotropy=8;return weaveMap;
 }
 
-const PATTERNS={
+export const PATTERNS={
  plain(){},
  /** Sanganeri block print: a five-petal flower with stem and two leaves, slightly misregistered like real blocks. */
  buti(g,W,H,m,base,r){const nx=16,ny=11,leaf=shade(m,.62);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(i+(j%2)/2+.25)*W/nx+(r()-.5)*2,y=(j+.5)*H*.85/ny+(r()-.5)*2;g.globalAlpha=.78+.22*r();g.fillStyle=leaf;g.fillRect(x-1,y+5,2,15);for(const s of[-1,1]){g.beginPath();g.ellipse(x+s*6,y+15,7,2.8,s*-.7,0,TAU);g.fill()}g.fillStyle=m;for(let k=0;k<5;k++){const a=k*TAU/5-1.57;g.beginPath();g.ellipse(x+Math.cos(a)*6.5,y+Math.sin(a)*6.5,5.4,3.6,a,0,TAU);g.fill()}g.fillStyle=base;g.beginPath();g.arc(x,y,2.3,0,TAU);g.fill()}g.globalAlpha=1},

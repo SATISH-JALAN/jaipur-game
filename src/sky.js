@@ -13,11 +13,11 @@ export function makeSky(scene){
  c+=glow*(pow(s,6.)*.16+pow(s,60.)*.35+smoothstep(.99965,.9998,s)*9.);
  vec3 q=n*170.,i=floor(q);float r=h(i);c+=star*step(.9935,r)*smoothstep(.42,.05,length(fract(q)-.5))*(.3+1.6*h(i+3.))*smoothstep(.04,.3,n.y);
  float m=dot(n,moon);c+=star*(smoothstep(.99985,.9999,m)*vec3(1.5,1.45,1.3)+pow(max(m,0.),300.)*.12);gl_FragColor=vec4(c,1.);}`}));dome.frustumCulled=false;dome.renderOrder=-1;scene.add(dome);
- const sun=new THREE.DirectionalLight();sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-62,right:62,top:48,bottom:-42,near:10,far:260});sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;scene.add(sun,sun.target);
+ const sun=new THREE.DirectionalLight();sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-62,right:62,top:48,bottom:-42,near:10,far:520});sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight();scene.add(hemi);scene.fog=new THREE.FogExp2(0,0);const S=new THREE.Vector3(),ground=new THREE.Color('#a8754f');
- return{sun,set(t){let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],f=clamp((t-a[0])/(b[0]-a[0])),m=j=>lerp(a[j],b[j],f);
+ const center=new THREE.Vector3(0,4,8);return{sun,u,center,set(t){let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],f=clamp((t-a[0])/(b[0]-a[0])),m=j=>lerp(a[j],b[j],f);
   u.top.value.lerpColors(a[1],b[1],f);u.hor.value.lerpColors(a[2],b[2],f);sun.color.lerpColors(a[3],b[3],f);sunDir(t,S);u.sun.value.copy(S);
   const night=1-smooth(-.12,.03,S.y);u.star.value=smooth(.7,1,night);u.glow.value.copy(sun.color).multiplyScalar(smooth(-.14,.02,S.y));
-  const day=S.y>-.015;sun.position.copy(day?S:u.moon.value);if(day)sun.position.y=Math.max(sun.position.y,.05);sun.position.normalize().multiplyScalar(120);sun.target.position.set(0,4,8);sun.position.add(sun.target.position);
+  const day=S.y>-.015;sun.position.copy(day?S:u.moon.value);if(day)sun.position.y=Math.max(sun.position.y,.05);sun.position.normalize().multiplyScalar(220);sun.target.position.copy(center);sun.position.add(sun.target.position);
   sun.intensity=m(4)*(day?smooth(-.015,.09,S.y):smooth(.015,.16,-S.y));hemi.intensity=m(5)*1.25;hemi.color.lerpColors(u.top.value,u.hor.value,.45).lerp(new THREE.Color('#ffffff'),.25*(1-night));hemi.groundColor.copy(ground).multiplyScalar(lerp(.8,.12,night));
   scene.fog.color.copy(u.hor.value);scene.fog.density=m(6);return night}}}

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import {weld} from './lod.js';import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 /** Solid shapes for the physics, collected while things are built. box: [x0,x1,y0,y1,z0,z1]; post: [x,z,r,y0,y1]; mesh: THREE.Mesh used as it is. */
 export const solid={box:[],post:[],mesh:[],shops:[]};
@@ -12,7 +12,7 @@ export const at=(g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{if(rx)g.rotateX(rx);if(ry)g.rot
 export const box=(w,h,d,c,x,y,z)=>tint(at(new THREE.BoxGeometry(w,h,d),x,y,z),c);
 export const cyl=(a,b,h,c,x,y,z,n=10)=>tint(at(new THREE.CylinderGeometry(a,b,h,n),x,y,z),c);
 export const merge=l=>mergeGeometries(l,false);
-export function mesh(g,m,{cast=true,receive=true}={}){const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=receive;return o}
+export function mesh(g,m,{cast=true,receive=true}={}){if(!g.index&&g.attributes.position.count>3000)g=weld(g);const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=receive;return o}
 export const painted=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82});
 export function canvasTex(w,h,draw,{repeat=false}={}){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);
  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}

@@ -1,19 +1,20 @@
 // Crowd, kites, pigeons, sky lanterns and the named characters.
 import * as THREE from 'three';
 import {rnd,rr,pick,tint,at,cyl,box,merge,lerp} from './util.js';
-import {figure,figMat,POSE} from './crowd.js';
+import {figure,figMat,POSE} from './crowd.js';import {light} from './lod.js';
 const CL=['#c21f4a','#e58a13','#1d6a8c','#7a2a86','#e7c33c','#1f7a53','#d94a2b','#e0588a','#2f4aa0','#b8306a'],MEN=['#f2ead9','#dfe6ea','#7e94ad','#c8b48b','#5c6a54','#93453a','#34465e'],DARK=['#2c3140','#4a4037','#efe6d2','#6b6f74'];
 /** list: {x,y,z,ry,s,gait:[phase,rate,amount],a,b,c}; amount < 0 means arms raised to fly a kite.
  *  Near and far versions share one list; each person is written to whichever suits their distance. */
+const TINY={};
 export const detail={near:12,far:400};
 export function crowd(type,list,mat){
  const n=list.length,c=new THREE.Color(),q=k=>{const a=new Float32Array(n*4);list.forEach((p,i)=>k(p,a,i*4));return a},fill={cA:(p,a,i)=>{c.set(p.a).toArray(a,i);a[i+3]=p.pa||0},cB:(p,a,i)=>{c.set(p.b).toArray(a,i);a[i+3]=p.pb||0},cC:(p,a,i)=>{c.set(p.c).toArray(a,i);a[i+3]=p.pc||0},gait:(p,a,i)=>{a.set(p.gait,i);a[i+3]=p.face+8*(p.gait[2]<0&&p.gait[2]>-9?POSE.kite:p.pose||0)+128*(p.opt||0)}},src=Object.fromEntries(Object.entries(fill).map(([k,f])=>[k,q(f)]));
- const lod=[false,true].map(far=>{const g=figure(type,far);for(const k in src){const t=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,t)}const o=new THREE.InstancedMesh(g,mat,n);o.customDepthMaterial=mat.userData.depth;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);return o}),g=new THREE.Group();g.add(...lod);const d=new THREE.Object3D(),was=[[],[]];
- g.userData.place=(F,den=1,cam,view)=>{const at=[0,0];
+ const lod=[0,1,2].map(q=>{const far=q>0;const g=figure(type,far);if(q===2)g.setIndex(TINY[type]??=light(g,.045,0).index);for(const k in src){const t=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);t.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,t)}const o=new THREE.InstancedMesh(g,mat,n);o.customDepthMaterial=mat.userData.depth;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(q===2)o.castShadow=false;return o}),g=new THREE.Group();g.add(...lod);const d=new THREE.Object3D(),was=[[],[],[]];
+ g.userData.place=(F,den=1,cam,view)=>{const at=[0,0,0];
   for(let i=0;i<n;i++){const p=list[i];p.on=false;if(p.hide||!p.keep&&(i*.618)%1>den)continue;let r=99;
    if(cam){r=Math.hypot(p.x-cam.x,p.z-cam.z,p.y-cam.y);if(Math.hypot(p.x-cam.x,p.z-cam.z)<2.6&&Math.abs(p.y+1-cam.y)<2.5)continue;if(view&&r>24&&(p.x-cam.x)*view.x+(p.y-cam.y)*view.y+(p.z-cam.z)*view.z<r*.35)continue}
    if(F){const ax=F.b.x-F.a.x,az=F.b.z-F.a.z,q=Math.min(1.08,Math.max(0,((p.x-F.a.x)*ax+(p.z-F.a.z)*az)/(ax*ax+az*az))),e=Math.hypot(p.x-F.a.x-q*ax,p.z-F.a.z-q*az);if(e<.95&&Math.abs(p.y-F.y)<3)continue}
-   if(cam&&r>detail.far)continue;p.on=true;const l=r<detail.near&&(!view||r<3||(p.x-cam.x)*view.x+(p.z-cam.z)*view.z>-.5)?0:1,j=at[l]++,o=lod[l];d.position.set(p.x,p.y,p.z);if(p.rag){const b=p.rag;d.position.set(b.pos.x,b.pos.y,b.pos.z);d.quaternion.set(b.q.x,b.q.y,b.q.z,b.q.w)}else d.rotation.set(p.fall||0,p.ry,0,'YXZ');d.scale.setScalar(p.s);d.updateMatrix();o.setMatrixAt(j,d.matrix);
+   if(cam&&r>detail.far)continue;p.on=true;const l=r<detail.near&&(!view||r<3||(p.x-cam.x)*view.x+(p.z-cam.z)*view.z>-.5)?0:r<34?1:2,j=at[l]++,o=lod[l];d.position.set(p.x,p.y,p.z);if(p.rag){const b=p.rag;d.position.set(b.pos.x,b.pos.y,b.pos.z);d.quaternion.set(b.q.x,b.q.y,b.q.z,b.q.w)}else d.rotation.set(p.fall||0,p.ry,0,'YXZ');d.scale.setScalar(p.s);d.updateMatrix();o.setMatrixAt(j,d.matrix);
    if(was[l][j]!==i||p.dirty){p.dirty=false;was[l][j]=i;for(const k in src){const t=o.geometry.attributes[k];for(let e=0;e<4;e++)t.array[j*4+e]=src[k][i*4+e];t.needsUpdate=true}}}
   lod.forEach((o,l)=>{o.count=at[l];o.visible=at[l]>0;o.instanceMatrix.needsUpdate=true})};g.userData.touch=p=>{const i=list.indexOf(p);for(const[k,f]of Object.entries(fill))f(p,src[k],i*4);for(const w of was)for(let j=0;j<n;j++)if(w[j]===i)w[j]=-1};g.userData.place();return g}
 // What people wear. Colours come in sets that go together; pattern numbers: 0 plain 1 block print 2 bandhani 3 leheriya 4 stripe 5 brocade 6 check 7 trellis

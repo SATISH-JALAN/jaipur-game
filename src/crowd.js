@@ -1,5 +1,5 @@
 // Background people. One mesh per kind of dress; faces, poses, fabrics and belongings differ from person to person on the graphics card.
-import * as THREE from 'three';
+import {weld} from './lod.js';import * as THREE from 'three';
 import {merge,at} from './util.js';
 import {drape as drape_,tube as tube_,pagri,weave,PATTERNS} from './cloth.js';
 const DIR='assets/people/',TAU=Math.PI*2;let D;
@@ -24,7 +24,7 @@ const near=f=>far?[]:f();
 /** Head, eyes and layered hair, all looked up by vertex number. */
 function head(woman,hat){const V=D.V,E=D.eye.n,mk=(ix,o=0)=>{const n=ix.length,p=new Float32Array(n*3),u=new Float32Array(n*2),v=new Float32Array(n),g=new THREE.BufferGeometry();for(let i=0;i<n;i++){const k=ix[i]+o;v[i]=k;for(let c=0;c<3;c++)p[i*3+c]=D.avg[k*3+c]+(c===1?CH:0);if(k<V){u[i*2]=D.uv[k*2]/65535;u[i*2+1]=D.uv[k*2+1]/65535}else{const q=(k-V)%E;u[i*2]=D.eye.p[q*3];u[i*2+1]=D.eye.p[q*3+1]}}
   g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));g.setAttribute('vid',new THREE.BufferAttribute(v,1));g.computeVertexNormals();return g};
- const all=far?D.far:D.near,ix=[];for(let i=0;i<all.length;i+=3)if(Math.max(...[0,1,2].map(j=>D.avg[all[i+j]*3+1]))+CH>1.415)ix.push(all[i],all[i+1],all[i+2]);const l=[part(mk(ix),W,4)];if(!far)for(const e of[0,1])l.push(part(mk(D.eye.ix,V+e*E),W,6));
+ const all=far?D.far:D.near,ix=[];for(let i=0;i<all.length;i+=3)if([0,1,2].every(j=>{const v=all[i+j]*3,z=D.avg[v+2];return D.avg[v+1]+CH>1.432+.062*Math.min(1,Math.max(0,(.045-z)/.05))}))ix.push(all[i],all[i+1],all[i+2]);const l=[part(mk(ix),W,4),part(drape([[1.35,.082,.068,.012],[1.385,.068,.058,.018],[1.415,.058,.0525,.022],[1.445,.0555,.051,.0245],[1.475,.0545,.05,.0235],[1.505,.0545,.05,.0245],[1.535,.05,.045,.03]],{seg:22,rings:10,crease:0,ao:0}),W,5)];if(!far)for(const e of[0,1])l.push(part(mk(D.eye.ix,V+e*E),W,6));
  if(!hat){const k=[];for(let i=0;i<ix.length;i+=3)if(D.hairy(ix[i])+D.hairy(ix[i+1])+D.hairy(ix[i+2])>.25)k.push(ix[i],ix[i+1],ix[i+2]);const n=far?1:woman?2:4;for(let j=1;j<=n;j++)l.push(part(mk(k),W,7,(woman?-1:1)*(far?.6:j/n)))}return l}
 // ---- arms and legs hang straight; the shader bends them at shoulder, elbow, hip and knee
 const SH=1.32;
@@ -147,5 +147,5 @@ export function figMat(){
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});d.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=RIG+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position,NN=vec3(0.,1.,0.);act(transformed,NN);')};d.customProgramCacheKey=()=>'crowdDepth5';m.userData.depth=d;return m}
 const made={};
 /** Each outfit is built once; every district gets its own light copy that shares the same vertices. */
-export const figure=(type,isFar)=>{const k=type+isFar;if(!made[k]){far=isFar;made[k]=FIG[type]();far=false}const g=new THREE.BufferGeometry(),b=made[k];for(const n in b.attributes)g.setAttribute(n,b.attributes[n]);if(b.index)g.setIndex(b.index);return g};
+export const figure=(type,isFar)=>{const k=type+isFar;if(!made[k]){far=isFar;made[k]=weld(FIG[type]());far=false}const g=new THREE.BufferGeometry(),b=made[k];for(const n in b.attributes)g.setAttribute(n,b.attributes[n]);if(b.index)g.setIndex(b.index);return g};
 export const TYPES=Object.keys(FIG);

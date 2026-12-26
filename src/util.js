@@ -14,6 +14,17 @@ export const cyl=(a,b,h,c,x,y,z,n=10)=>tint(at(new THREE.CylinderGeometry(a,b,h,
 export const merge=l=>mergeGeometries(l,false);
 export function mesh(g,m,{cast=true,receive=true}={}){if(!g.index&&g.attributes.position.count>3000)g=weld(g);const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=receive;return o}
 export const painted=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82});
+/** Wear for painted things: grain along brown boards, chipped edges, dust on top. */
+painted.onBeforeCompile=s=>{s.vertexShader='varying vec3 vPw,vPn;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ {vec4 wq=vec4(transformed,1.);vec3 wn=objectNormal;
+ #ifdef USE_INSTANCING
+ wq=instanceMatrix*wq;wn=mat3(instanceMatrix)*wn;
+ #endif
+ vPw=(modelMatrix*wq).xyz;vPn=mat3(modelMatrix)*wn;}`);
+ s.fragmentShader='varying vec3 vPw,vPn;float pR;float ph(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y);}\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ {vec3 a=abs(normalize(vPn)),c=diffuseColor.rgb;vec2 u=a.y>.7?vPw.xz:a.x>a.z?vPw.zy:vPw.xy;float fw=max(length(dFdx(u)),length(dFdy(u))),near=smoothstep(.012,.002,fw),l=dot(c,vec3(.35,.45,.2));
+ float br=smoothstep(.02,.08,c.r-c.b)*step(c.b,c.g)*step(c.g,c.r)*smoothstep(.45,.25,l);float gr=pn(vec2(u.x*3.+pn(u*2.)*1.6,u.y*95.))*.6+pn(vec2(u.x*9.,u.y*260.))*.4;c*=mix(1.,.62+.72*gr,br*near);
+ float b=pn(u*2.3)*.6+pn(u*9.)*.4;c*=.84+.30*b;c=mix(c,vec3(.36,.31,.25),smoothstep(.6,1.,a.y)*step(0.,vPn.y)*.16*b+smoothstep(.35,.0,vPw.y)*.20);float ch=smoothstep(.80,.86,pn(u*13.)*.7+pn(u*47.)*.3)*near;c=mix(c,c*1.7+.03,ch*.45);diffuseColor.rgb=c;pR=(b-.5)*.3-br*near*(gr-.5)*.2;}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+pR,.3,1.);')};painted.customProgramCacheKey=()=>'worn';
 export function canvasTex(w,h,draw,{repeat=false}={}){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);
  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 /** Cusped Rajput arch path, centred on x, springing at y1, apex at y0. */
@@ -36,3 +47,6 @@ export const ell=(rx,ry,rz,c,x,y,z,n=12,m=9)=>tint(at(new THREE.SphereGeometry(1
 /** Vertex-coloured stone that floodlights warm up after dark without costing a real light. */
 const glowU={value:0};export const lit=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});lit.onBeforeCompile=s=>{s.uniforms.uGlow=glowU;s.fragmentShader='uniform float uGlow;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*vec3(1.,.62,.3)*uGlow;')};
 export const setGlow=k=>{glowU.value=k};
+
+/** Thin things such as cables: never drawn thinner than a pixel, so that they do not break up into dashes far away. */
+export const fineLine=(m,k=.00062)=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','{vec4 w_=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n w_=instanceMatrix*w_;\n#endif\n float d_=length((modelViewMatrix*w_).xyz);transformed+=normal*max(0.,d_*'+k.toFixed(6)+'-.012);}\n#include <project_vertex>')};m.customProgramCacheKey=()=>'fine'+k;return m};

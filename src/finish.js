@@ -33,9 +33,9 @@ ${THREE.ShaderChunk.tonemapping_pars_fragment}
 
 /** Last step: smooths the stair-steps along edges, then brings back fine detail. Costs a fraction of drawing every edge several times. */
 export class CrispPass extends Pass{
- constructor(){super();this.u={t:{value:null},px:{value:new THREE.Vector2()},k:{value:.55}};this.q=new FullScreenQuad(new THREE.ShaderMaterial({uniforms:this.u,depthTest:false,depthWrite:false,toneMapped:false,vertexShader:V,fragmentShader:`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;uniform float k;const vec3 L=vec3(.299,.587,.114);
+ constructor(){super();this.u={t:{value:null},px:{value:new THREE.Vector2()},k:{value:.55},fast:{value:0}};this.q=new FullScreenQuad(new THREE.ShaderMaterial({uniforms:this.u,depthTest:false,depthWrite:false,toneMapped:false,vertexShader:V,fragmentShader:`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;uniform float k,fast;const vec3 L=vec3(.299,.587,.114);
   #define S(x,y) texture2D(t,vUv+vec2(x,y)*px).rgb
-  void main(){vec3 c=S(0.,0.),n=S(0.,1.),s=S(0.,-1.),e=S(1.,0.),w=S(-1.,0.);float m=dot(c,L),ln=dot(n,L),ls=dot(s,L),le=dot(e,L),lw=dot(w,L),lo=min(m,min(min(ln,ls),min(le,lw))),hi=max(m,max(max(ln,ls),max(le,lw))),r=hi-lo;
+  void main(){if(fast>.02){vec2 v=vUv-vec2(.5,.46);float l=smoothstep(.16,.75,length(v*vec2(1.3,1.)));if(l>.01){vec3 q=vec3(0.);float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<9;i++)q+=texture2D(t,vUv-v*l*fast*.13*(float(i)+j)/9.).rgb;gl_FragColor=vec4(q/9.,1.);return;}}vec3 c=S(0.,0.),n=S(0.,1.),s=S(0.,-1.),e=S(1.,0.),w=S(-1.,0.);float m=dot(c,L),ln=dot(n,L),ls=dot(s,L),le=dot(e,L),lw=dot(w,L),lo=min(m,min(min(ln,ls),min(le,lw))),hi=max(m,max(max(ln,ls),max(le,lw))),r=hi-lo;
   if(r>max(.04,hi*.11)){float a=dot(S(-1.,1.),L),b=dot(S(1.,1.),L),d=dot(S(-1.,-1.),L),f=dot(S(1.,-1.),L);
    bool hz=abs(a+d-2.*lw)+2.*abs(ln+ls-2.*m)+abs(b+f-2.*le)>=abs(a+b-2.*ln)+2.*abs(lw+le-2.*m)+abs(d+f-2.*ls);
    float p=hz?ln:le,q=hz?ls:lw,gp=abs(p-m),gq=abs(q-m);vec2 st=hz?vec2(0.,px.y):vec2(px.x,0.),al=hz?vec2(px.x,0.):vec2(0.,px.y);float side=p;if(gp<gq){st=-st;side=q;}

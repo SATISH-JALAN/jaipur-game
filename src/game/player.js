@@ -22,7 +22,7 @@ export function liveCar(scene,P,m,x,y,z,ry){const d=model(m),car=makeCar(P,d.kin
  for(const w of W)w.u=car.W.reduce((m,u)=>Math.hypot(u.x-w.s.position.x,u.z-w.s.position.z)<Math.hypot(m.x-w.s.position.x,m.z-w.s.position.z)?u:m);
  const L=Object.assign(car,{m,group:g,lean,bodyMesh:b,pos:new V(x,y,z),yaw:ry,draw(dt){stop.value=lerp(stop.value,car.braking&&Math.abs(car.speed)>.4||car.in.park?1:0,Math.min(1,dt*14));g.position.lerpVectors(a.p,c.p,P.alpha);g.quaternion.slerpQuaternions(a.q,c.q,P.alpha);g.position.add(off.set(0,-car.S.cy,0).applyQuaternion(g.quaternion));for(const w of W){w.w.rotation.z=-w.u.a;w.dy=lerp(w.dy||0,clamp(w.u.comp-w.u.x0,-.09,.13),Math.min(1,dt*26));w.s.position.y=w.y+w.dy;if(w.front)w.s.rotation.y=car.steer}
    L.pos.copy(g.position);const f=car.dir();L.yaw=Math.atan2(-f.z,f.x)},
-  remove(){P.steps.delete(grab);scene.remove(g);skin.dispose();car.free()}});return L}
+  remove(){if(this.off)return;this.off=true;P.steps.delete(grab);scene.remove(g);skin.dispose();car.free()}});return L}
 export function makePlayer({scene,cam,P,bodies,inp,start,who='arjun',wear={},lake}){
  const w=P.w,body=w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(start.x,start.y+CY,start.z)),col=w.createCollider(RAPIER.ColliderDesc.capsule(HH,R).setCollisionGroups(groups(G.PLAYER,G.WORLD|G.CAR|G.PROP|G.ACTOR)),body),cc=w.createCharacterController(.02);cc.enableAutostep(.34,.12,false);cc.enableSnapToGround(.35);cc.setMaxSlopeClimbAngle(.85);cc.setMinSlopeSlideAngle(1);cc.setApplyImpulsesToDynamicBodies(true);cc.setCharacterMass(70);
  const p={x:start.x,y:start.y+CY,z:start.z},q={...p},ray=new V(),tmp=new V();
@@ -70,7 +70,7 @@ export function makePlayer({scene,cam,P,bodies,inp,start,who='arjun',wear={},lak
    if(!fl&&!Y.swim){const s=Math.sin(Y.ry),c=Math.cos(Y.ry),f=ax*s+az*c,r=ax*c-az*s;g.rotation.x=clamp(f*.016,-.14,.16);g.rotation.z=clamp(-r*.018,-.2,.2)}land=Math.max(0,land-dt*2.8);const sink=Math.sin(Math.min(1,land)*Math.PI*.9)*.14*(act==='jump'?0:1);g.position.y-=sink*.35;Y.sink=sink;g.pose(act,T,dt,wk)}
   if(Y.hidden)return;g.live(T,null);
   // ---- camera
-  Y.yaw-=inp.lx;Y.pitch=clamp(Y.pitch+inp.ly,-.55,1.15);inp.lookT=inp.lx||inp.ly?0:(inp.lookT||0)+dt;inp.lx=inp.ly=0;
+  Y.yaw-=inp.lx;Y.pitch=clamp(Y.pitch+inp.ly,-.82,1.15);inp.lookT=inp.lx||inp.ly?0:(inp.lookT||0)+dt;inp.lx=inp.ly=0;
   if(Y.swing!=null){const k=Math.min(1,dt*5);Y.yaw+=wrap(Y.swing-Y.yaw)*k;Y.pitch=lerp(Y.pitch,.08,k)}
   if(Y.car){const f=Y.car.dir(),back=Math.atan2(-f.x,-f.z);if(inp.lookT>.9&&Math.abs(Y.car.speed)>1.5)Y.yaw+=wrap((Y.car.speed>0?back:back+Math.PI)-Y.yaw)*Math.min(1,dt*2.6),Y.pitch=lerp(Y.pitch,.2,Math.min(1,dt*1.5))}
   const want=(Y.car?{scooter:4.6,bullet:4.8,auto:5.6,erick:5.8,truck:10.5,bus:12.5,rani:6}[Y.car.kind]||6.6:Y.dist)+(Y.car?Math.abs(Y.car.speed)*.05:Y.swing!=null?-.75:0);head.copy(Y.pos).y+=Y.car?({truck:3,bus:3.2,rani:1.45}[Y.car.kind]||1.75):Y.swim?.9:1.5-(Y.sink||0);if(Y.swim)head.y=.35;const cp=Math.cos(Y.pitch),dx=Math.sin(Y.yaw)*cp,dy=Math.sin(Y.pitch),dz=Math.cos(Y.yaw)*cp;

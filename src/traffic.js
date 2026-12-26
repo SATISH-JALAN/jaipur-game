@@ -2,7 +2,7 @@
 // honk, pull out around a wreck, and turn round at each end.
 import * as THREE from 'three';
 import {rr} from './util.js';import {VEHICLES,GLOSS,herd} from './vehicles.js';import {light,weld} from './lod.js';
-export const MODELS={a:['auto',[]],a2:['auto',['#2a2c2a','#1f7a3f']],e:['erick',[]],e2:['erick',['#1f7a53']],s:['scooter',[]],s2:['scooter',['#8c2320','#6c7f56']],s3:['scooter',['#2b2b2e','#c98a2d']],s4:['scooter',['#e9e2d2','#7a2a86']],
+export const MODELS={a:['auto',[]],a2:['auto',['#2a2c2a','#1f7a3f']],e:['erick',[]],e2:['erick',['#1f7a53']],s:['scooter',[]],s2:['scooter',['#8c2320','#6c7f56']],s3:['scooter',['#2b2b2e','#c98a2d']],s4:['scooter',['#2f8078','#7a2a86']],
  c:['car',[]],c2:['car',['#8a1f22']],c3:['car',['#2f5d84']],c4:['car',['#b9bec2']],c5:['car',['#d8a01f']],b:['bullet',[]],b2:['bullet',['#20382c','#c4a35a']],b3:['bullet',['#17181a','#7a2430']],t:['taxi',[]],t2:['taxi',['#f2efe6','#f2efe6']],k:['truck',[]],k2:['truck',['#1f6b57','#c8232c']],u:['bus',[]],u2:['bus',['#c8472c']],r:['rani',[]],r2:['rani',['#f0b81c']],r3:['rani',['#0f6d72']],r4:['rani',['#1b1b22']]};
 const LEN={auto:2.9,erick:2.9,scooter:1.8,bullet:2.1,car:3.9,taxi:4.4,truck:6.8,bus:8.7,rani:4.3},WID={auto:.75,erick:.7,scooter:.4,bullet:.4,car:.95,taxi:.9,truck:1.2,bus:1.25,rani:.95},TOP={auto:7.6,erick:5.4,scooter:8.8,bullet:10,car:9,taxi:8.4,truck:6.6,bus:6.8,rani:11};
 const X0=-882,X1=262,LOOPS=[14.4,19.4].map(z=>({z,r:25-z,L:2*(X1-X0)+2*Math.PI*(25-z)}));

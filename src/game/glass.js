@@ -23,7 +23,9 @@ export function makeGlass(root,H){const add=(c,t='div')=>{const n=el(t,c);root.a
  const combo=add('g-combo'),cm=el('b'),cn=el('p'),cs=el('span'),cb=el('i');combo.append(cm,cn,cs,cb);combo.hidden=true;
  const gains=add('g-gains'),count=add('g-count'),ban=add('g-banner'),big=add('g-poster'),res=add('g-result'),race=add('g-race');gains.setAttribute('role','status');for(const n of[ban,big,res,race])n.hidden=true;const Q=[];let bt=0,rt_=0,pt=0,ct=0;
  const show=()=>{const o=Q.shift();if(!o){ban.hidden=true;return}bt=3.4;ban.className='g-banner '+o.k;ban.replaceChildren(el('small','',o.small),el('b','',o.big));if(o.note)ban.append(el('span','',o.note));ban.hidden=false;ban.style.animation='none';void ban.offsetWidth;ban.style.animation=''};
- Object.assign(H,{gain(a,b){const n=el('p');n.append(el('b','',a),el('span','',b||''));gains.append(n);while(gains.children.length>4)gains.firstChild.remove();setTimeout(()=>n.remove(),2400)},
+ const place=el('div','g-place'),over=el('div','g-over');place.hidden=over.hidden=true;root.append(place,over);const again=(n,a)=>{n.hidden=false;n.style.animation='none';void n.offsetWidth;n.style.animation='';clearTimeout(n.t);n.t=setTimeout(()=>n.hidden=true,a)};
+ Object.assign(H,{place(t){place.replaceChildren(el('b','',t));again(place,3600)},who(n,w){place.replaceChildren(el('small','',w),el('b','',n));again(place,3800)},over(t,s){over.replaceChildren(el('b','',t),el('span','',s));again(over,2900);document.body.classList.add('grey');setTimeout(()=>document.body.classList.remove('grey'),2900)},
+  gain(a,b){const n=el('p');n.append(el('b','',a),el('span','',b||''));gains.append(n);while(gains.children.length>4)gains.firstChild.remove();setTimeout(()=>n.remove(),2400)},
   banner(o){if(Q.length<4)Q.push(o);if(ban.hidden)show()},
   count(t){count.textContent=t;count.style.animation='none';void count.offsetWidth;count.style.animation='';ct=1},
   comboEnd(n,ok){combo.classList.add(ok?'won':'lost');if(ok)H.gain(n.toLocaleString('en-IN'),'Combo banked');else H.gain('Gone','You crashed with it')},

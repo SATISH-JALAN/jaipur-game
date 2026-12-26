@@ -16,6 +16,8 @@ export function makeLaw({scene,P,pe,folk,say,sfx,onBust}){
   crime(w,x,z,what){const eyes=folk.near.filter(p=>Math.hypot(p.x-x,p.z-z)<24&&p.busy?.k!=='down');if(!eyes.length&&!cops.some(c=>!c.hide&&Math.hypot(c.x-x,c.z-z)<40))return;reported.push({t:cops.some(c=>!c.hide&&Math.hypot(c.x-x,c.z-z)<18)?.2:2.2,w,what})},
   /** Straight to a wanted level, for the story. */
   raise(n){const was=L.level;heat=Math.max(heat,Math.min(5,n));seen=0;if(L.level>was)L.onLevel?.(L.level,'Someone made a phone call.')},
+  /** A police car in a given place, already moving. */
+  jeep(x,z,a,v=0){const j=liveCar(scene,P,'jeep',x,.1,z,a);j.stuck=0;j.back=0;j.crew=2;j.b.setLinvel({x:Math.cos(a)*v,y:0,z:-Math.sin(a)*v},true);jeeps.push(j);return j},
   clear(){heat=0;reported=[];seen=0;grab=0;for(const c of cops)if(c.role==='chase')hide(c);for(const j of jeeps.splice(0))j.remove();for(const b of blocks.splice(0))b.gone()},
   update(dt,Y,tr){T+=dt;reported=reported.filter(r=>{if((r.t-=dt)>0)return true;const was=L.level;heat=Math.min(5,heat+r.w);if(L.level>was)L.onLevel?.(L.level,r.what);seen=0;return false});
    const lv=L.level,pos=Y.pos,head={x:pos.x,y:pos.y+1.2,z:pos.z};let saw=false;const chasing=cops.filter(c=>c.role==='chase');
@@ -30,7 +32,9 @@ export function makeLaw({scene,P,pe,folk,say,sfx,onBust}){
      if(lv<1){j.in.go=0;j.in.park=1;continue}if(foot&&d<13||!foot&&d<6&&Math.abs(Y.car.speed)<1.5){j.in.go=j.speed>1?-1:0;j.in.park=1;if(j.crew&&Math.abs(j.speed)<1.5){j.crew--;const c=cops.find(c=>c.hide);if(c){show(c,j.pos.x-f.z*1.7*(j.crew?1:-1),j.pos.y,j.pos.z+f.x*1.7*(j.crew?1:-1),0);c.role='chase'}}continue}j.in.park=0;
      if(j.back>0){j.back-=dt;j.in.go=-1;j.in.turn=-Math.sign(e)*.8}else{const v=Math.abs(e)>1?.4:1;j.in.go=Math.abs(j.speed)>24?0:v;j.in.turn=Math.max(-1,Math.min(1,e*1.7));if(Math.abs(j.speed)<.8){if((j.stuck+=dt)>1.6){j.stuck=0;j.back=1.5}}else j.stuck=0}}
    if(lv<4&&blocks.length&&!blocks.some(b=>Math.hypot(b.x-pos.x,b.z-pos.z)<60))for(const b of blocks.splice(0))b.gone();
-   grab=Math.max(0,grab-dt*.45);L.grab=grab;if(grab>1.5){grab=0;const l=lv;L.clear();onBust(l)}
+   grab=Math.max(0,grab-dt*.45);L.grab=grab;if(grab>1.5){grab=0;const l=lv;for(const c of chasing)if(c.busy?.k!=='down'&&Math.hypot(c.x-pos.x,c.z-pos.z)<9)c.role='held';L.clear();onBust(l)}
+   // the officers who made the arrest stay until you have been taken away
+   for(const c of cops)if(c.role==='held'){if(Math.hypot(c.x-pos.x,c.z-pos.z)>14)hide(c);else{gait(c,0,POSE.point);face(c,Math.atan2(pos.x-c.x,pos.z-c.z),dt)}}
    if(heat>0){seen=saw?0:seen+dt;L.lost=seen;L.need=9+5*lv;if(seen>L.need){L.clear();L.onLevel?.(0)}}else seen=0;
    // officers on their beat
    for(const[i,x,z,a]of[[0,CIVIC.station.x-3,3.1,0],[1,CIVIC.station.x-2.7,-5.9,0]]){const c=cops[i];if(Math.abs(pos.x-x)<70&&pos.y<8){if(c.hide){show(c,x,.17,z,a);c.role='desk'}}else if(c.role==='desk')hide(c)}

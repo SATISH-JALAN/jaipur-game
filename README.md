@@ -1,10 +1,11 @@
-# Jaipur, 14 January
+# Jaipur, an open city
 
-One kite festival day in the old city. Twelve people, six lines of a letter, one ending.
+Walk, drive, trade and get into trouble in the old city, through a year of festivals. Or explore one kite day from above. Twelve people, six lines of a letter, one ending.
 
     npm install
     npm start        # http://localhost:5180
-    node tools/check-story.mjs   # checks that every clue can be found
+    node tools/check-story.mjs     # checks that every clue can be found
+    node tools/check-physics.mjs   # measures how each vehicle drives
 
 - `src/story.js`: every person, routine, line, clue and place. Edit this to change the story.
 - `src/heroes.js`: the twelve modelled people and their movement.
@@ -35,3 +36,16 @@ Background people come in five kinds of dress (lehenga and odhni, sari, salwar k
 - `src/nature.js` lake (a small mirrored picture broken up by ripples), fountain, trees (neem, banyan, ashoka, date palm), bougainvillea, reeds, grass and hill scrub. All drawn in code, no outside assets.
 - Only objects marked with `mirrored()` appear in the lake.
 - `.backup-v4/` holds the version before this pass.
+
+
+## The game (`src/game/`)
+- `phys.js` solid world and the fixed 60-a-second step (Rapier, Apache-2.0). Shapes come from `solid` in `src/util.js` and `city.foot`; only those within about 75 m exist at once.
+- `drive.js` vehicle weights, power, grip and steering. No graphics, so it can be tested from the command line.
+- `player.js` walking, climbing, swimming, driving and the camera. `kite.js` flying and cutting. `loose.js` things you can knock over.
+- `folk.js` names, jobs, moods and everything passers-by say. `town.js` goods, prices, places and paid work.
+- `law.js` witnesses, officers, jeeps, roadblocks. `days.js` the calendar, weather and festivals. `hud.js` screen, map, keyboard, gamepad, touch.
+- `thin.js` draws only what is near you. `game.js` ties it together and saves to this browser under `jaipur-life`.
+- `src/traffic.js` the two traffic loops. `src/civic.js` police station, garage, clinic, home and the road to Nahargarh.
+- `tools/play-check.js` robot tests for the browser console: `T=await import('/tools/play-check.js'); await T.begin(); await T.checks.shops()`. It turns saving off, so reload afterwards.
+- Dates are for 2027. Teej and Eid are estimated from the moon.
+- `.backup-v6/` holds the version before the game.

@@ -1,6 +1,6 @@
 // Water, trees and planting. Has its own random stream so planting never reshuffles the city.
 import * as THREE from 'three';
-import {tint,at,canvasTex,merge} from './util.js';
+import {solid,tint,at,canvasTex,merge} from './util.js';
 import {weather,reflects,relief} from './surface.js';
 let sd=411;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296},rr=(a,b)=>a+(b-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)],V3=THREE.Vector3,UP=new V3(0,1,0);
 export const wind={value:0},sunView={value:new V3()},sunCol={value:new THREE.Color()};
@@ -42,7 +42,7 @@ function limb(out,pts,r0,r1,n,flare=0){const c=new THREE.CatmullRomCurve3(pts.ma
  if(g.attributes.normal.getX(0)*B.x+0>=0||1){const nn=g.attributes.normal;c.getPoint(0,p);const d=(P[0]-p.x)*nn.getX(0)+(P[1]-p.y)*nn.getY(0)+(P[2]-p.z)*nn.getZ(0);if(d<0){for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}g.setIndex(I);g.computeVertexNormals()}}out.push(g)}
 /** spots: [x,z,y,scale,species,pit] */
 export function trees(spots,scene){if(!bark)barks();const wood=[],pw=[],L={neem:[],broad:[],drop:[],bloom:[]},palms=[],ring=[],tuft=[];
- for(const[x,z,y=0,s=1,sp='neem',pit=1]of spots){
+ for(const[x,z,y=0,s=1,sp='neem',pit=1]of spots){solid.post.push([x,z,sp==='banyan'?.75:.3*s,y,y+5]);if(pit)solid.post.push([x,z,sp==='banyan'?2.1:sp==='ashoka'?.7:1.05,y,y+.55]);
   if(pit){const r=sp==='banyan'?2.1:sp==='ashoka'?.7:1.05,y0=y+.15;ring.push(tint(at(new THREE.LatheGeometry([[r-.18,0],[r-.18,.42],[r+.04,.42],[r+.08,.36],[r+.04,.3],[r+.04,0]].map(q=>new THREE.Vector2(...q)).reverse(),20),x,y0,z),'#d9b79a'),tint(at(new THREE.CylinderGeometry(r-.15,r-.15,.05,20),x,y0+.33,z),'#5a4231'));tuft.push([x,y0+.33,z,r-.35,0,r-.35,sp==='banyan'?16:7,.34])}
   if(sp==='palm'){const h=rr(5.2,7.4)*s,dx=rr(-.7,.7),dz=rr(-.7,.7),top=[x+dx,y+h,z+dz];limb(pw,[[x,y,z],[x+dx*.25,y+h*.5,z+dz*.25],top],.24*s,.17*s,11,.45);palms.push([...top,s]);continue}
   if(sp==='ashoka'){const h=rr(6.4,7.8)*s;limb(wood,[[x,y,z],[x,y+h*.5,z],[x+.1,y+h*.95,z]],.16*s,.04,8,.4);for(let k=0;k<9;k++){const t=k/8,r=(.95*Math.sin(Math.PI*(.2+.76*t))+.12)*s;L.drop.push([x,y+1.3*s+t*(h-1.2*s),z,r,.55*s,r,26,.95*s])}continue}

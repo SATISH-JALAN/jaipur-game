@@ -1,0 +1,37 @@
+# Jaipur, 14 January
+
+One kite festival day in the old city. Twelve people, six lines of a letter, one ending.
+
+    npm install
+    npm start        # http://localhost:5180
+    node tools/check-story.mjs   # checks that every clue can be found
+
+- `src/story.js`: every person, routine, line, clue and place. Edit this to change the story.
+- `src/heroes.js`: the twelve modelled people and their movement.
+- `src/city.js`, `src/kit.js`, `src/hawa.js`: landmarks and bazaars.
+- `src/life.js`: crowd, kites, pigeons, lanterns. `src/sky.js`: sun, sky, fog. `src/sound.js`: music and street sound.
+- `src/main.js`: camera, interface, lights, rendering.
+
+Open a moment directly with `?t=17.2&view=fort` (hour in decimals, place id from `story.js`).
+Distances between landmarks are shortened. Directions and the sun's path are real. The people and the story are invented.
+
+## Characters
+The faces and hands are sculpted from MakeHuman's CC0 anatomy by the Python scripts in `tools/people/` and saved in `assets/people/`. Clothes are generated in `src/cloth.js` and `src/heroes.js`, the background crowd in `src/crowd.js`.
+With the server running, open `http://localhost:5180/tools/studio.html?who=yusuf&act=talk&cam=0,1.5,1.1,.3` to look at one person up close.
+
+## The crowd
+Background people come in five kinds of dress (lehenga and odhni, sari, salwar kameez, kurta and turban, shirt and trousers) with eight faces, eight cloth patterns and eleven poses. Extras such as waistcoats, shawls, backpacks, glasses, phones and plaits are switched on per person. Everything is drawn from `src/crowd.js`; `look()` in `src/life.js` decides who wears what and `stand()` arranges people in groups.
+
+- To rebuild the faces: `python tools/people/crowd.py assets/people` (about ten minutes), then `python tools/people/groom.py assets/people` once. Groom paints on top of the sheet, so do not run it twice on the same sheet.
+- To look at them closely, open `/tools/crowd.html` (add `?walk=1`, `?kid=1` or `?far=1`).
+
+## Surfaces, light and props
+- `src/surface.js` weathered plaster/stone shader, relief made from the drawn façades, sky reflections for brass, silver and vehicles.
+- `src/finish.js` contact shadows from depth, then the final colour grade.
+- `src/props.js` market goods, leaves, lawn, and the scanned Poly Haven props (CC0) at the stalls. Small goods are drawn only near the camera.
+- `.backup-v3/` holds the version before this pass.
+
+## Water and planting
+- `src/nature.js` lake (a small mirrored picture broken up by ripples), fountain, trees (neem, banyan, ashoka, date palm), bougainvillea, reeds, grass and hill scrub. All drawn in code, no outside assets.
+- Only objects marked with `mirrored()` appear in the lake.
+- `.backup-v4/` holds the version before this pass.

@@ -69,4 +69,7 @@ export const PLACES=[
  {id:'palace',name:'City Palace',p:[9,8.5,-87.4],t:[37,9,-134],fact:'Maharaja Ram Singh II brought kite flying to the city. His kites are shown here each year at Sankranti.'},
  {id:'jal',name:'Jal Mahal',p:[318,6,52],t:[398,5,84],fact:'One floor shows. When Man Sagar Lake is full, about four more are under the water.'},
  {id:'fort',name:'Nahargarh',p:[375,0,-548],t:[318,0,-500],rel:1,fact:'The fort on the ridge above the city. People come up for the last hour of light.'},
+ {id:'albert',name:'Albert Hall',p:[-500,14,24],t:[-500,13,-70],fact:'The museum in Ram Niwas Garden, designed by Samuel Swinton Jacob and opened in 1887. Pigeons own the courtyard. You may visit.'},
+ {id:'mela',name:'The fair',p:[-478,13,58],t:[-524,8,118],fact:'A travelling fair with a big wheel, sweets, and the Well of Death, where motorcycles ride round a vertical wall.'},
+ {id:'patrika',name:'Patrika Gate',p:[-962,8,34],t:[-1012,7,25],fact:'The newest of the city gates, at Jawahar Circle. Its painted arches each tell of a part of Rajasthan.'},
  {id:'roofs',name:'Over the city',p:[-60,64,92],t:[26,4,-88],fact:'From above, most of the Pink City is cream, grey and brick. The pink belongs to the main streets.'}];

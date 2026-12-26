@@ -1,0 +1,44 @@
+// Plays the game on a fixed clock and records it: every frame is drawn in full however long that takes, and the game's own
+// sound is scheduled on an offline audio context, so both are exact. Import after play-check.js begin().
+import {keyOf,voiceOf} from '/src/voice.js';import {detail} from '/src/life.js';import {hud as shootHud,hudReady} from './hud.js';
+const W=1920,H_=1080,U='http://127.0.0.1:5190/',J=window.__jaipur,g=J.game,Y=g.Y,RT=window.setTimeout.bind(window),wait=ms=>new Promise(r=>RT(r,ms));
+export const R={at:0,clips:[],errs:[],busy:'',f:0};let off,px,vt=0,ti=1;const Q=new Map();
+const post=async(p,b)=>{for(let i=0;i<4;i++){try{const r=await fetch(U+p,{method:'POST',body:b});if(r.ok)return r.text();}catch(e){if(i===3)throw e}await wait(300)}throw Error('post '+p)};R.post=post;
+// ---- time that only moves when a frame is drawn
+const virtual=()=>{window.setTimeout=(f,ms=0,...a)=>{Q.set(ti,{t:vt+ms/1000,f:()=>f(...a)});return ti++};window.clearTimeout=window.clearInterval=i=>Q.delete(i);window.setInterval=(f,ms)=>{Q.set(ti,{t:vt+ms/1000,f,e:ms/1000});return ti++}};
+const due=()=>{for(const[i,q]of[...Q])if(q.t<=vt){if(q.e)q.t+=q.e;else Q.delete(i);try{q.f()}catch(e){R.errs.push(e.message)}}};
+let voiceIx;const bufs=new Map(),say=[];
+export async function setup(sec=300){J.renderer.setAnimationLoop(null);await wait(200);
+ Object.defineProperty(window,'innerWidth',{value:1422,configurable:true});Object.defineProperty(window,'innerHeight',{value:800,configurable:true});
+ const r=J.renderer;r.setPixelRatio(1);r.setSize(W,H_,false);J.comp.setPixelRatio(1);J.comp.setSize(W,H_);J.cam.aspect=W/H_;J.cam.updateProjectionMatrix();J.hq=1;detail.near=15;detail.far=170;
+ const s=[...J.scene.children].find(l=>l.isDirectionalLight).shadow;s.mapSize.set(3072,3072);s.map?.dispose();s.map=null;
+ off=new OfflineAudioContext(2,Math.ceil(sec*48000),48000);px=new Proxy(off,{get(t,k){if(k==='currentTime')return R.at;if(k==='state')return'running';if(k==='resume'||k==='suspend')return async()=>{};const v=t[k];return typeof v==='function'?v.bind(t):v}});window.AudioContext=function(){return px};
+ await hudReady();virtual();await J.sound.toggle(true);g.music.update=()=>{};g.music.stop=()=>{};voiceIx=await(await fetch('/assets/voice/index.json')).json();for(const k in voiceIx)voiceIx[k]=new Set(voiceIx[k]);await g.voice.ready();g.voice.update=()=>{};
+ g.voice.say=(who,text,o={})=>{const v=o.v?{v:o.v,r:1}:voiceOf(who),S=voiceIx[v.v],ks=[];let rest=(text||'').trim();while(rest&&S){let k=rest;while(k&&!S.has(keyOf(k))){const c=k.slice(0,-1),i=Math.max(c.lastIndexOf('. '),c.lastIndexOf('! '),c.lastIndexOf('? '));k=i<0?'':c.slice(0,i+1)}if(!k)break;ks.push(keyOf(k));rest=rest.slice(k.length).trim()}if(!ks.length||say.length>4&&!o.near)return Promise.resolve(0);
+  const q={who,near:!!o.near,text,t:R.at,parts:ks.map(k=>v.v+'/'+k),r:v.r,loud:o.loud,end:R.at+3,dead:false};say.push(q);g.voice.on.add(q);R.log?.(['say',v.v,text,o.near?1:0]);return Promise.resolve(1)};
+ g.voice.stop=w=>{for(const q of say)if(q.who===w&&!q.dead){q.dead=true;q.stop?.()}};
+ // what the glass shows, frame by frame and event by event
+ const fr=g.H.frame;g.H.frame=(dt,s)=>{const{project,combo,...a}=s;R.hud={...a,combo:combo?{m:combo.mult,s:combo.shown,n:Math.round(combo.sum),t:combo.t}:null,prompt:R.prompt,open:R.box,route:null};fr.call(g.H,dt,s)};
+ const hook=(k,f)=>{const o=g.H[k];if(!o)return;g.H[k]=(...a)=>{f(a);return o.apply(g.H,a)}};hook('prompt',a=>R.prompt=a[0].map(q=>[q[0],q[1]]));hook('ask',a=>{const q=a[0];R.box={title:q.title,sub:q.sub,text:q.text,o:(q.options||[]).map(x=>[x[0],x[3]||''])};R.log?.(['ask',R.box])});hook('close',()=>{R.box=null;R.log?.(['close'])});
+ for(const k of['toast','gain','banner','count','poster','passed','failed','place','who','over','comboEnd','result'])hook(k,a=>R.log?.([k,...a.map(x=>x&&typeof x==='object'?{id:x.id,title:x.title,big:x.big,small:x.small,note:x.note,k:x.k}:x)]));
+ return'ready '+J.fps}
+const load=async()=>{for(const q of say){if(q.src)continue;q.b=[];for(const p of q.parts){if(!bufs.has(p))bufs.set(p,await fetch(`/assets/voice/${p}.mp3`).then(r=>r.arrayBuffer()).then(b=>off.decodeAudioData(b)));q.b.push(bufs.get(p))}
+  const G=off.createGain(),pan=off.createStereoPanner();q.g=G;q.pan=pan;q.src=[];let t=Math.max(q.t,R.at);q.t=t;for(const b of q.b){const s=off.createBufferSource();s.buffer=b;s.playbackRate.value=q.r;s.connect(G);s.start(t);q.src.push(s);t+=b.duration/q.r}q.end=t;G.connect(pan).connect(J.sound.voices);G.gain.setValueAtTime(q.near?1.1:0,0);q.stop=()=>{for(const s of q.src)try{s.stop(R.at+.05)}catch{}q.end=R.at};if(q.dead)q.stop()}};
+const mouths=()=>{const c=J.cam;for(let i=say.length-1;i>=0;i--){const q=say[i];if(R.at>=q.end){q.who.mouth=0;g.voice.on.delete(q);say.splice(i,1);continue}if(!q.src)continue;const w=q.who.pos||q.who;if(!q.near){const dx=w.x-c.position.x,dz=w.z-c.position.z,d=Math.hypot(dx,dz),e=c.matrixWorld.elements;q.g.gain.setValueAtTime(Math.min(1,(q.loud?4.5:2.4)/Math.max(2.4,d))**1.2,R.at);q.pan.pan.setValueAtTime(Math.max(-.8,Math.min(.8,(dx*e[0]+dz*e[2])/Math.max(3,d))),R.at)}
+  let t=(R.at-q.t)*q.r,b=0;for(;b<q.b.length-1&&t>q.b[b].duration;b++)t-=q.b[b].duration;const D=q.b[b].getChannelData(0),a=Math.floor(t*q.b[b].sampleRate);let m=0;for(let k=a;k<a+700&&k<D.length;k+=6)m=Math.max(m,Math.abs(D[k]));q.who.mouth=Math.min(1,m*2.4);R.onMouth?.(q.who.mouth)}};
+const poll=g.H.poll;
+/** One step of the game. o.keys(t) gives the controls; o.cam(t) may move the camera after the game has placed it. */
+const tick=(dt,o,t)=>{const k=o.keys?.(t)||{};g.H.poll=()=>{Object.assign(g.inp,{x:k.x||0,y:k.y||0,run:k.run||0,jump0:k.hand||0,lx:k.lx||0,ly:k.ly||0});if(k.jump)g.inp.jump=true};vt+=dt;due();J.eye=o.cam&&J.eye?J.eye:null;J.step(dt,vt*1000);if(o.cam){o.cam(t);(J.eye??=J.cam.position.clone()).copy(J.cam.position)}};
+let sd=1;const rnd=Math.random;export const seed=n=>{sd=n*7919+13;Math.random=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+/** A quick look at a scene: small stills every so often, no sound, nothing kept. */
+export async function peek(name,s,o={},every=.8){seed(o.seed??name.length*97+name.charCodeAt(0));const h=J.sound.on;J.sound.on=false;let gt=0,nx=0,k=0,rt=0;const c=new OffscreenCanvas(960,540),x=c.getContext('2d');while(rt<s){const v=o.speed?o.speed(rt):1;o.each?.(gt,rt);tick(v/30,o,gt);gt+=v/30;rt+=1/30;if(o.stop?.(gt))break;if(rt>=nx){nx+=every;J.draw();x.drawImage(J.renderer.domElement,0,0,960,540);if(!o.bare){await shootHud(hx,vt);x.drawImage(hv,0,0,960,540)}await post(`peek/${name}/${String(k++).padStart(3,'0')}.jpg`,await c.convertToBlob({type:'image/jpeg',quality:.85}))}}J.sound.on=h;return k+' stills, '+rt.toFixed(1)+'s'}
+/** Moves the game on without filming or sound. */
+export const skip=(s,o={})=>{const h=J.sound.on;J.sound.on=false;const n=Math.round(s*30);for(let i=0;i<n;i++){tick(1/30,o,i/30);if(o.until?.(i/30))break}J.sound.on=h};
+const hv=new OffscreenCanvas(W,H_),hx=hv.getContext('2d'),cv=new OffscreenCanvas(W,H_),cx=cv.getContext('2d',{alpha:false});
+export const still=()=>{J.cam.updateMatrixWorld();for(let i=0;i<3;i++)J.draw()};
+/** Films s seconds at 60 frames a second. o.speed(t) slows the world down; o.each(t) runs before every frame. */
+export async function clip(name,s,o={}){seed(o.seed??name.length*97+name.charCodeAt(0));const n=Math.round(s*60),fl=[],hud=[],ev=[],bumps=[],t0=R.at;let gt=0,hi=-1,wasUp=false;R.busy=name;R.log=e=>ev.push([R.f,...e]);for(let i=0;i<n;i++){R.f=i;const k=o.speed?o.speed(i/60):1;o.each?.(gt,i/60);tick(k/60,o,gt);gt+=k/60;await load();mouths();J.draw();cx.drawImage(J.renderer.domElement,0,0,W,H_);if(!o.bare&&await shootHud(hx,vt)){hi=i;const p=hv.convertToBlob({type:'image/webp',quality:.94}).then(b=>post(`raw/${name}/h${String(i).padStart(5,'0')}.webp`,b));fl.push(p)}hud.push(hi);{const c=Y.car,h=c?.hitNow||0;if(h>2.2)bumps.push([i,h/9]);if(c&&wasUp&&!(c.air>.12))bumps.push([i,.8]);wasUp=c&&c.air>.5}
+  const p=cv.convertToBlob({type:'image/jpeg',quality:.93}).then(b=>post(`raw/${name}/${String(i).padStart(5,'0')}.jpg`,b));fl.push(p);if(fl.length>2)await fl.shift();R.at+=1/60;if(o.stop?.(gt)){R.f++;break}}
+ await Promise.all(fl);const N=hud.length;await post(`raw/${name}/hud.json`,new Blob([JSON.stringify({n:N,hud,ev,bumps})]));R.clips.push({name,t0,n:N});R.log=null;R.busy='';return N}
+/** Renders everything heard so far, and says where each clip lies in it. */
+export async function finish(id){const b=await off.startRendering(),n=Math.min(b.length,Math.ceil((R.at+3)*48000)),d=new Float32Array(n*2),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<n;i++){d[i*2]=l[i];d[i*2+1]=r[i]}await post(`raw/sound-${id}.f32`,new Blob([d]));await post(`raw/sound-${id}.json`,new Blob([JSON.stringify(R.clips)]));return n/48000}

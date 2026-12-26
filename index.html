@@ -6,13 +6,13 @@
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","@dimforge/rapier3d-compat":"./node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs"}}</script></head>
 <body><canvas id="view" aria-label="3D view of Jaipur"></canvas>
-<div id="load" role="status">Opening the city</div>
+<div id="load"><span role="status">Opening the city</span><i></i></div>
 <div id="tags"></div>
 <header><h1 lang="hi">जयपुर</h1><p id="where"></p><p id="fact"></p></header>
 <div id="tools"><button id="playBtn">Play</button><button id="letterBtn"></button><button id="peopleBtn">People</button><button id="sound" aria-pressed="false">Sound off</button></div>
 <section id="card" hidden aria-labelledby="who"><button id="close">Close</button><h2 id="who"></h2><p id="role"></p><p id="said" aria-live="polite"></p><div id="clue" hidden><p id="clueText"></p><p id="clueNew"></p></div><p id="after" hidden></p><p id="at"></p></section>
 <section id="panel" hidden aria-labelledby="panelTitle"><button id="panelClose">Close</button><h2 id="panelTitle"></h2><div id="panelBody"></div></section>
-<section id="intro" aria-labelledby="introTitle"><h2 id="introTitle">Live in Jaipur for a while.</h2><p>It is Makar Sankranti. Someone has tied a letter to a kite, and it will come down on the wrong roof. Walk the streets, drive an auto, talk to anyone, earn your keep, and find out who wrote it.</p><div><button id="resume" class="main" hidden>Continue your life</button></div><div><button data-who="arjun" class="main">Play as Arjun</button><button data-who="diya" class="main">Play as Diya</button></div><p class="or">Or watch the day go by from above:</p><div class="quiet"><button id="startSound">Explore with sound</button><button id="startQuiet">Explore quietly</button></div></section>
+<section id="intro" aria-labelledby="introTitle"><h2 id="introTitle"><span lang="hi">जयपुर</span></h2><p class="lede">Bunty Bhati wants to turn the lane into a car park. You have five hundred rupees and somebody else’s auto.</p><div class="go"><button id="resume" class="main" hidden>Continue your life</button><button data-who="arjun" class="main">Play as Arjun</button><button data-who="diya" class="main">Play as Diya</button></div><div class="quiet"><button id="startSound">Just look around</button><button id="startQuiet">Look around without sound</button></div></section>
 <footer><nav aria-label="Places"><button id="tour" aria-pressed="false">Tour</button><span id="places"></span></nav>
 <div class="day"><div class="now"><span id="clock"></span><span id="phase"></span></div><input id="time" type="range" min="5.5" max="24" step="0.02" aria-label="Time of day"><div class="run"><button id="play">Play</button><button id="speed" aria-pressed="false">Faster</button></div></div></footer>
 <script type="module" src="src/main.js"></script></body></html>

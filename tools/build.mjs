@@ -8,7 +8,10 @@ for(const f of ['style.css','src','assets']) copy(f);
 copy('node_modules/three/build','lib/three/build');
 copy('node_modules/three/examples/jsm','lib/three/examples/jsm');
 copy('node_modules/@dimforge/rapier3d-compat/dist','lib/@dimforge/rapier3d-compat/dist');
-const page=fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('./node_modules/','./lib/');
+// Vercel Web Analytics: Vercel serves this script itself, so it goes only into the published page
+const count=`<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script>\n<script defer src="/_vercel/insights/script.js"></script>\n`;
+const page=fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('./node_modules/','./lib/').replace('</head>',()=>count+'</head>');
 if(page.includes('node_modules')) throw Error('index.html still points at node_modules');
+if(!page.includes(count)) throw Error('index.html has no </head> for the analytics script');
 fs.writeFileSync(path.join(out,'index.html'),page);
 console.log('dist/ is ready');

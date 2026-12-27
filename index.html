@@ -3,10 +3,12 @@
 <title>Jaipur, an open city</title><link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Rozha+One&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="assets/title/morning.webp" fetchpriority="high"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","@dimforge/rapier3d-compat":"./node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs"}}</script></head>
 <body><canvas id="view" aria-label="3D view of Jaipur"></canvas>
-<div id="load"><span role="status">Opening the city</span><i></i></div>
+<div id="load"><div class="pics" aria-hidden="true"><img src="assets/title/morning.webp" alt="" fetchpriority="high"><img src="assets/title/evening.webp" alt="" fetchpriority="low"><img src="assets/title/night.webp" alt="" fetchpriority="low"></div>
+<p class="cap" aria-hidden="true"><em>Hawa Mahal, morning</em><em>Jal Mahal, last light</em><em>The fair, after dark</em></p><b lang="hi" aria-hidden="true">जयपुर</b><span role="status">Opening the city</span><i></i></div>
+<script>/* the pictures take turns once all three have arrived */{const l=document.getElementById('load');Promise.all([...l.querySelectorAll('img')].map(i=>i.decode())).then(()=>l.classList.add('turn'),()=>{})}</script>
 <div id="tags"></div>
 <header><h1 lang="hi">जयपुर</h1><p id="where"></p><p id="fact"></p></header>
 <div id="tools"><button id="playBtn">Play</button><button id="letterBtn"></button><button id="peopleBtn">People</button><button id="sound" aria-pressed="false">Sound off</button></div>

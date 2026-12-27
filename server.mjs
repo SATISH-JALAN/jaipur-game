@@ -1,6 +1,6 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath} from 'node:url';
 const root=path.dirname(fileURLToPath(import.meta.url)), port=+process.env.PORT||5180;
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.json':'application/json','.ogg':'audio/ogg','.mp3':'audio/mpeg'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.json':'application/json','.ogg':'audio/ogg','.mp3':'audio/mpeg'};
 http.createServer((q,r)=>{let p;try{p=path.join(root,decodeURIComponent(new URL(q.url,'http://x').pathname))}catch{r.writeHead(400).end();return}
  if(p!==root+path.sep&&!p.startsWith(root+path.sep)){r.writeHead(403).end();return}
  if(p.endsWith(path.sep))p+='index.html';

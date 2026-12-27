@@ -75,6 +75,9 @@ Same tools and the same CC0 MakeHuman assets as Arjun and Diya; all scripts are 
 - `tools/play-check.js`: `cost()` reports speed, `live(a,b)` compares two settings fairly by swapping them every second and a half.
 - Kurtas: `export12.py` makes a `sit` shape for each one, laid over the lap; `src/bodies.js` blends it in as the thighs come up.
 
+## Opening pictures (assets/title)
+Three frames of the game itself, from the film recording: Hawa Mahal, Jal Mahal and the fair. Our own work.
+
 ## Vehicles (assets/vehicles)
 All ten vehicles are our own work: built in Blender 5.3 by `tools/blender/veh/` (`bash tools/blender/veh/run.sh car taxi ...`). No outside models, logos or textures are used; names on them (Shaan, Bahadur, Swagat) are invented.
 `riders.bin` holds the game's own people, seated by `tools/film/riders.js` and thinned by `tools/blender/veh/riders.py`.
